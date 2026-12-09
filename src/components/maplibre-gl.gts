@@ -111,7 +111,10 @@ export interface MapLibreGLSignature {
         component: MapLibreGL;
       },
     ];
-    /** Yielded when the map encounters a fatal error (e.g. WebGL context lost). Receives an `Error` with a `.message` property. */
+    /**
+     * Yielded when the map cannot be created (e.g. no WebGL) or its style fails to load.
+     * Receives an `Error` with a `.message` property. Other errors are logged to the console.
+     */
     error: [Error];
   };
 }

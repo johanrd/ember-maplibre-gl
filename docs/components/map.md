@@ -42,6 +42,9 @@ interface MapLibreGLSignature {
          * MapLibre map options (style, center, zoom, etc.). Passed once at construction; later changes are ignored.
          * The `container` property is managed internally and should be omitted.
          *
+         * To change the style later, call `map.setStyle()` on the instance. The sources, layers and
+         * images declared in the block are added again when the new style has loaded.
+         *
          * @see https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapOptions/
          */
         initOptions: MapInitOptions;
@@ -85,7 +88,10 @@ interface MapLibreGLSignature {
                 component: MapLibreGL;
             }
         ];
-        /** Yielded when the map encounters a fatal error (e.g. WebGL context lost). Receives an `Error` with a `.message` property. */
+        /**
+         * Yielded when the map cannot be created (e.g. no WebGL) or its style fails to load.
+         * Receives an `Error` with a `.message` property. Other errors are logged to the console.
+         */
         error: [Error];
     };
 }
@@ -97,7 +103,7 @@ interface MapLibreGLSignature {
 
 | Arg | Type | Required | Description |
 |-----|------|----------|-------------|
-| `initOptions` | [MapInitOptions](#mapinitoptions) | Yes | MapLibre map options (style, center, zoom, etc.). Passed once at construction; later changes are ignored. The `container` property is managed internally and should be omitted. |
+| `initOptions` | [MapInitOptions](#mapinitoptions) | Yes | MapLibre map options (style, center, zoom, etc.). Passed once at construction; later changes are ignored. The `container` property is managed internally and should be omitted.  To change the style later, call `map.setStyle()` on the instance. The sources, layers and images declared in the block are added again when the new style has loaded. |
 | `mapLoaded` | `Function` | No | Called once the map's style and tiles have loaded. Receives the map instance. |
 | `reuseMaps` | `boolean` | No | Cache the WebGL map instance on teardown and reuse it on remount. Avoids expensive context creation on repeated route transitions. Only works when `initOptions.style` is a URL string. |
 | `mapLib` | `MapConstructor` | No | Override the map constructor (e.g. for testing or mapbox-gl compatibility). |
@@ -161,6 +167,15 @@ The component supports an `error` named block. The yielded value is an `Error` o
   </:error>
 </MapLibreGL>
 ```
+
+The block renders in two cases:
+
+- The map cannot be created, for example when WebGL is not available.
+- The map's style fails to load.
+
+Other errors, such as a sprite or a tile that fails, are logged to the console and do not render the block. A lost WebGL context does not render it either.
+
+With maplibre-gl before 5.8, a vector or raster source whose TileJSON fails keeps the map from loading. Neither block renders then.
 
 ## Changing the style
 
