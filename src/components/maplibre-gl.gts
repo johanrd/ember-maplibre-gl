@@ -282,12 +282,8 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
         const mapInternals = this.map as unknown as MapInternals;
         const oldContainer = reused.container;
 
-        // Step 1: reparent MapLibre's internal DOM nodes into the new container.
-        // Only move elements with maplibregl-* classes (canvas, controls, etc.) —
-        // discard anything else (stale Ember template content, comment nodes).
-        // MapLibre also adds 'maplibregl-map' to the container during construction,
-        // so we add it to the new element (but don't overwrite consumer's classes).
-        // Mapbox GL uses the `mapboxgl-` prefix.
+        // Step 1: move the library's own elements (canvas, controls) into the new
+        // container, and add its `<prefix>map` class there; leave stale Ember content.
         const prefix = oldContainer.querySelector(
           ':scope > .mapboxgl-canvas-container',
         )
@@ -324,14 +320,6 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
           });
         }
 
-        // Step 5: signal load directly instead of simulating a 'load' event
-        // via fire() — the component is the only intended listener, and this
-        // avoids depending on fire()'s string-event behavior across versions.
-        // The pool only accepts maps whose style has loaded, and 'style.load'
-        // does not fire again for a style MapLibre has already parsed, so
-        // waiting on it here would wait forever. Pending tiles keep rendering
-        // after the block appears, which is what a fresh map does too.
-        // Done below, once the listeners and the destructor are in place.
         loadReused = true;
       } else {
         if (reused) {
@@ -433,9 +421,10 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
         }
       });
 
+      // Step 5: a pooled map has loaded already and fires no 'load' again: call
+      // onLoad here, after the listeners and the destructor are in place.
       if (loadReused) {
         onLoad();
-        // Force redraw
         this.map.triggerRepaint();
       }
     },

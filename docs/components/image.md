@@ -38,7 +38,7 @@ interface MapLibreGLImageSignature {
         map: MaplibreMap;
         /** URL of the image to load. Supports PNG, JPEG, and SVG formats. */
         url?: Parameters<MaplibreMap['loadImage']>['0'];
-        /** Name to register the image under. Use this name in symbol layer `icon-image`. Must not be a name in the style's sprite or of another `<map.image>`. */
+        /** Name to register the image under. Use this name in symbol layer `icon-image`. Must not be a name in the style's sprite or of another `<map.image>`, also not in a style that `setStyle()` loads later: such an image can be taken as this component's and removed with it. */
         name: Parameters<MaplibreMap['addImage']>['0'];
         /** Image options (pixelRatio, sdf) passed to `map.addImage`. */
         options?: ImageOptions;
@@ -66,7 +66,7 @@ interface MapLibreGLImageSignature {
 | Arg | Type | Required | Description |
 |-----|------|----------|-------------|
 | `url` | `string` | No | URL of the image to load. Supports PNG, JPEG, and SVG formats. |
-| `name` | `string` | Yes | Name to register the image under. Use this name in symbol layer `icon-image`. Must not be a name in the style's sprite or of another `<map.image>`. |
+| `name` | `string` | Yes | Name to register the image under. Use this name in symbol layer `icon-image`. Must not be a name in the style's sprite or of another `<map.image>`, also not in a style that `setStyle()` loads later: such an image can be taken as this component's and removed with it. |
 | `options` | [ImageOptions](#imageoptions) | No | Image options (pixelRatio, sdf) passed to `map.addImage`. |
 | `width` | `number` | No | Explicit width for SVG images (ignored for raster formats). |
 | `height` | `number` | No | Explicit height for SVG images (ignored for raster formats). |
