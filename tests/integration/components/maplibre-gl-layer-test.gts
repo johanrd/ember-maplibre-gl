@@ -855,4 +855,63 @@ module('Integration | Component | maplibre-gl-layer', function (hooks) {
 
     assert.strictEqual(map!.getLayer('existing')?.minzoom, 0, 'set when given');
   });
+
+  test('@before moves a layer only when it changes', async function (assert) {
+    let map: Map | undefined;
+    const setMap = (m: Map) => {
+      map = m;
+    };
+
+    class BeforeState {
+      @tracked before: string | undefined = 'a';
+      @tracked color = '#ff0000';
+    }
+    const state = new BeforeState();
+
+    await render(
+      <template>
+        <MapLibreGL
+          @initOptions={{hash style=STYLE}}
+          @mapLoaded={{setMap}}
+          style="height:100px;"
+          as |m|
+        >
+          <m.source
+            @sourceId="src"
+            @options={{hash type="geojson" data=GEOJSON}}
+            as |source|
+          >
+            <source.layer @options={{hash id="a" type="circle"}} />
+            <source.layer @options={{hash id="b" type="circle"}} />
+            <source.layer
+              @options={{hash
+                id="c"
+                type="circle"
+                paint=(hash circle-color=state.color)
+              }}
+              @before={{state.before}}
+            />
+          </m.source>
+        </MapLibreGL>
+      </template>,
+    );
+
+    const moveLayer = sinon.spy(map!, 'moveLayer');
+    const order = () => map!.getLayersOrder();
+
+    assert.deepEqual(order(), ['c', 'a', 'b'], 'added before a');
+
+    state.color = '#00ff00';
+    await settled();
+    assert.strictEqual(moveLayer.callCount, 0, 'a paint change does not move');
+
+    state.before = 'b';
+    await settled();
+    assert.deepEqual(order(), ['a', 'c', 'b'], 'moved before b');
+
+    state.before = undefined;
+    await settled();
+    assert.deepEqual(order(), ['a', 'b', 'c'], 'no @before: on top');
+    assert.strictEqual(moveLayer.callCount, 2);
+  });
 });

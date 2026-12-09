@@ -3,7 +3,7 @@ import { setupRenderingTest } from 'ember-qunit';
 import { render, settled } from '@ember/test-helpers';
 import { tracked } from '@glimmer/tracking';
 import MapLibreGLOn from 'ember-maplibre-gl/components/maplibre-gl-on';
-import type { Evented } from 'maplibre-gl';
+import type { Evented, Listener } from 'maplibre-gl';
 
 class State {
   @tracked show = true;
@@ -109,5 +109,71 @@ module('Integration | Component | maplibre-gl-on', function (hooks) {
 
     state.show = false;
     await settled();
+  });
+
+  test('it moves the listener when @event or @action changes', async function (assert) {
+    const listeners = new globalThis.Map<string, Set<Listener>>();
+    const eventSource = {
+      on(name: string, cb: Listener) {
+        if (!listeners.has(name)) listeners.set(name, new Set());
+        listeners.get(name)!.add(cb);
+      },
+      off(name: string, cb: Listener) {
+        listeners.get(name)?.delete(cb);
+      },
+    };
+    const fire = (name: string) => {
+      for (const cb of listeners.get(name) ?? []) {
+        (cb as (ev: { type: string }) => void)({ type: name });
+      }
+    };
+    const count = () =>
+      [...listeners.values()].reduce((sum, set) => sum + set.size, 0);
+
+    class Binding {
+      @tracked show = true;
+      @tracked event = 'click';
+      @tracked action = () => assert.step('first');
+    }
+    const state = new Binding();
+
+    await render(
+      <template>
+        {{#if state.show}}
+          <MapLibreGLOn
+            @event={{state.event}}
+            @action={{state.action}}
+            @eventSource={{eventSource}}
+          />
+        {{/if}}
+      </template>,
+    );
+
+    fire('click');
+    fire('dblclick');
+    assert.verifySteps(['first']);
+
+    state.event = 'dblclick';
+    await settled();
+
+    fire('click');
+    fire('dblclick');
+    assert.verifySteps(['first'], 'switching events moves the listener');
+    assert.strictEqual(count(), 1, 'one listener after the event change');
+
+    state.action = () => assert.step('second');
+    await settled();
+
+    fire('dblclick');
+    assert.verifySteps(['second'], 'the new action is called, the old is not');
+    assert.strictEqual(count(), 1, 'one listener after the action change');
+
+    state.show = false;
+    await settled();
+
+    fire('click');
+    fire('dblclick');
+    assert.verifySteps([], 'no listener is left behind');
+    assert.strictEqual(count(), 0);
   });
 });

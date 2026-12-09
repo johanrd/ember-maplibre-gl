@@ -152,4 +152,34 @@ module('Integration | Component | maplibre-gl-popup', function (hooks) {
         'popup content still in DOM after sibling marker destroyed',
       );
   });
+
+  test('it is removed from the map with the component', async function (assert) {
+    class Visible {
+      @tracked show = true;
+    }
+    const state = new Visible();
+
+    await render(
+      <template>
+        <MapLibreGL
+          @initOptions={{hash style=STYLE}}
+          style="height:200px;"
+          as |map|
+        >
+          {{#if state.show}}
+            <map.popup @lngLat={{array 10.95 59.61}}>
+              <span data-test-popup>Hi</span>
+            </map.popup>
+          {{/if}}
+        </MapLibreGL>
+      </template>,
+    );
+
+    assert.dom('.maplibregl-popup [data-test-popup]').hasText('Hi');
+
+    state.show = false;
+    await settled();
+
+    assert.dom('.maplibregl-popup').doesNotExist('removed with the component');
+  });
 });
