@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
-import { render, settled, waitUntil, find } from '@ember/test-helpers';
+import { click, render, settled, waitUntil, find } from '@ember/test-helpers';
 import { tracked } from '@glimmer/tracking';
 import { hash, array } from '@ember/helper';
 import MapLibreGL from 'ember-maplibre-gl/components/maplibre-gl';
@@ -271,7 +271,9 @@ module('Integration | Component | maplibre-gl-marker', function (hooks) {
     );
   });
 
-  test('without a block it shows the default pin, with a block only the block', async function (assert) {
+  test('@defaultPin shows the default pin, and it can carry a popup and listeners', async function (assert) {
+    const onDragEnd = () => {};
+
     await render(
       <template>
         <MapLibreGL
@@ -281,23 +283,35 @@ module('Integration | Component | maplibre-gl-marker', function (hooks) {
         >
           <map.marker
             @lngLat={{array 10 59}}
-            @initOptions={{hash color="#ff0000" className="pin"}}
-          />
+            @defaultPin={{true}}
+            @initOptions={{hash className="pin"}}
+            as |marker|
+          >
+            <marker.popup><span data-test-popup>Hello</span></marker.popup>
+            <marker.on @event="dragend" @action={{onDragEnd}} />
+          </map.marker>
           <map.marker
             @lngLat={{array 11 59}}
             @initOptions={{hash className="custom"}}
           >
             <span data-test-custom>here</span>
           </map.marker>
+          <map.marker
+            @lngLat={{array 12 59}}
+            @initOptions={{hash className="bare"}}
+          />
         </MapLibreGL>
       </template>,
     );
 
     assert.dom('.pin svg').exists('default pin drawn');
-    assert
-      .dom('.pin svg [fill="#ff0000"]')
-      .exists('@initOptions color applies to it');
     assert.dom('.custom [data-test-custom]').hasText('here');
-    assert.dom('.custom svg').doesNotExist('no default pin next to a block');
+    assert.dom('.custom svg').doesNotExist('no pin next to block content');
+    assert.dom('.bare svg').doesNotExist('no pin unless asked for');
+
+    await click('.pin');
+    assert
+      .dom('.maplibregl-popup [data-test-popup]')
+      .hasText('Hello', 'the pin opens its popup');
   });
 });

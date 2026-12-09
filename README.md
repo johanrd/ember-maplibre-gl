@@ -63,7 +63,7 @@ import MapLibreGL from 'ember-maplibre-gl/components/maplibre-gl';
     <map.source @options={{hash type="geojson" data=this.geojson}} as |source|>
       <source.layer @options={{hash type="circle" paint=(hash circle-color="#007cbf" circle-radius=8)}} />
     </map.source>
-    <map.marker @lngLat={{array -74.5 40}} as |marker|>
+    <map.marker @lngLat={{array -74.5 40}} @defaultPin={{true}} as |marker|>
       <marker.popup>Hello!</marker.popup>
     </map.marker>
     <map.on @event="click" @action={{this.handleClick}} />

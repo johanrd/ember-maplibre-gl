@@ -3,8 +3,8 @@
 <!-- DESCRIPTION -->
 Places a marker on the map at a given position. The block content becomes the
 marker's DOM element, so you can render any Ember template inside it.
-Without a block, MapLibre's default pin is shown (`color` and `scale` in
-`@initOptions` apply to it).
+Without visible block content the marker is an empty element: pass
+`@defaultPin={{true}}` for MapLibre's default pin.
 <!-- /DESCRIPTION -->
 
 <!-- EXAMPLE -->
@@ -12,7 +12,12 @@ Without a block, MapLibre's default pin is shown (`color` and `scale` in
 
 ```gts
 <MapLibreGL @initOptions={{this.mapOptions}} as |map|>
-  <map.marker @lngLat={{array -96.79 32.77}} @initOptions={{hash draggable=true}} as |marker|>
+  <map.marker
+    @lngLat={{array -96.79 32.77}}
+    @defaultPin={{true}}
+    @initOptions={{hash draggable=true}}
+    as |marker|
+  >
     <marker.popup>
       <p>Hello from Dallas!</p>
     </marker.popup>
@@ -46,6 +51,14 @@ interface MapLibreGLMarkerSignature {
         lngLat: LngLatLike;
         /** Marker configuration passed once at construction (draggable, color, anchor, etc.). */
         initOptions?: MarkerOptions;
+        /**
+         * Show MapLibre's default pin in place of the block content. `color` and `scale` in
+         * `@initOptions` apply to it. Read once at construction.
+         *
+         * The block still renders, for `marker.popup` and `marker.on`, but anything else in it
+         * is not shown.
+         */
+        defaultPin?: boolean;
         /** Parent component for destroyable association (pre-bound by parent). */
         parent?: MapLibreGL;
     };
@@ -71,6 +84,7 @@ interface MapLibreGLMarkerSignature {
 |-----|------|----------|-------------|
 | `lngLat` | [LngLatLike](https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/LngLatLike/) | Yes | Geographic position of the marker. Reactively updates when changed. |
 | `initOptions` | [MarkerOptions](https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MarkerOptions/) | No | Marker configuration passed once at construction (draggable, color, anchor, etc.). |
+| `defaultPin` | `boolean` | No | Show MapLibre's default pin in place of the block content. `color` and `scale` in `@initOptions` apply to it. Read once at construction.  The block still renders, for `marker.popup` and `marker.on`, but anything else in it is not shown. |
 
 <!-- /ARGS -->
 
