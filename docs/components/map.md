@@ -175,7 +175,7 @@ The block renders in two cases:
 
 Other errors, such as a sprite or a tile that fails, are logged to the console and do not render the block. A lost WebGL context does not render it either.
 
-With maplibre-gl before 5.8, a vector or raster source whose TileJSON fails keeps the map from loading. Neither block renders then.
+With maplibre-gl before 5.7.2, a vector or raster source whose TileJSON fails keeps the map from loading. Neither block renders then.
 
 ## Changing the style
 

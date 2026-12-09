@@ -181,11 +181,12 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
         // "no style" rather than stalling the wait.
         let styleLoaded = false;
         try {
-          styleLoaded = Boolean(this.map?.getStyle());
+          // getStyle() serialises the style: not needed once the map has loaded.
+          styleLoaded = this.mapLoaded || Boolean(this.map?.getStyle());
         } catch {
           // Map is in a broken state (e.g. WebGL context lost)
         }
-        if (!this.mapLoaded && !styleLoaded) {
+        if (!styleLoaded) {
           // Only this one keeps the map from loading, so only it shows the error block.
           this.error =
             event.error instanceof Error
