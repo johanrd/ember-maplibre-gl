@@ -100,4 +100,63 @@ module('Integration | Component | maplibre-gl-control', function (hooks) {
       .dom('.maplibregl-ctrl-zoom-in')
       .doesNotExist('control removed from DOM');
   });
+
+  test('the yielded on listens to the new control after @control changes', async function (assert) {
+    class EventedControl {
+      listeners = new Set<() => void>();
+      element = document.createElement('div');
+      onAdd() {
+        return this.element;
+      }
+      onRemove() {
+        this.element.remove();
+      }
+      on(_event: string, listener: () => void) {
+        this.listeners.add(listener);
+      }
+      off(_event: string, listener: () => void) {
+        this.listeners.delete(listener);
+      }
+      fire() {
+        for (const listener of this.listeners) listener();
+      }
+    }
+
+    const first = new EventedControl();
+    const second = new EventedControl();
+
+    class ControlState {
+      @tracked control = first;
+    }
+    const state = new ControlState();
+    const onPing = () => assert.step('ping');
+
+    await render(
+      <template>
+        <MapLibreGL
+          @initOptions={{hash style=STYLE}}
+          style="height:200px;"
+          as |map|
+        >
+          <map.control
+            @control={{state.control}}
+            @position="top-right"
+            as |control|
+          >
+            <control.on @event="ping" @action={{onPing}} />
+          </map.control>
+        </MapLibreGL>
+      </template>,
+    );
+
+    first.fire();
+    assert.verifySteps(['ping']);
+
+    state.control = second;
+    await settled();
+
+    second.fire();
+    assert.verifySteps(['ping'], 'listens on the new control');
+    assert.strictEqual(first.listeners.size, 0, 'and no longer on the old');
+  });
 });
