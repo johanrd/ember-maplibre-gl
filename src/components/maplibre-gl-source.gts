@@ -47,6 +47,9 @@ const hasData = (
 ): options is SourceOptions =>
   options.type !== 'geojson' || options.data != null;
 
+// Source components rendered per map and id: more than one while one replaces another.
+const rendered = new WeakMap<Map, Record<string, number>>();
+
 /** Signature for {@link MapLibreGLSource}. */
 export interface MapLibreGLSourceSignature {
   Args: {
@@ -111,9 +114,16 @@ export default class MapLibreGLSource extends Component<MapLibreGLSourceSignatur
 
     if (args.parent) associateDestroyableChild(args.parent, this);
 
+    const counts = rendered.get(args.map) ?? {};
+    rendered.set(args.map, counts);
+    counts[this.sourceId] = (counts[this.sourceId] ?? 0) + 1;
+
     registerDestructor(this, () => {
       const { map } = this.args;
+      counts[this.sourceId]!--;
       const remove = () => {
+        // Another component with this id has taken the source over.
+        if (counts[this.sourceId]! > 0) return true;
         try {
           // Mapbox GL v1 has no getLayersOrder().
           const layerIds =

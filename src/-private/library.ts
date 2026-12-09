@@ -7,8 +7,10 @@ import { Map, Marker, Popup, type MapOptions } from 'maplibre-gl';
  */
 export interface MapLibrary {
   Map: new (...args: never[]) => unknown;
-  Marker: new (...args: never[]) => unknown;
-  Popup: new (...args: never[]) => unknown;
+  /** MapLibre's when left out. */
+  Marker?: new (...args: never[]) => unknown;
+  /** MapLibre's when left out. */
+  Popup?: new (...args: never[]) => unknown;
 }
 
 /** A map constructor alone. Markers and popups then come from MapLibre GL JS. */
