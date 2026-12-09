@@ -559,4 +559,67 @@ module('Integration | Component | maplibre-gl-source', function (hooks) {
       'setData received the replacement FeatureCollection with 2 features',
     );
   });
+
+  test('a geojson source without data yet is added empty, and its layers with it', async function (assert) {
+    const errors: string[] = [];
+    let map: Map | undefined;
+    const setMap = (m: Map) => {
+      map = m;
+      m.on('error', (e) => errors.push(e.error.message));
+    };
+
+    class Loading {
+      @tracked data: FeatureCollection | undefined;
+
+      // The type requires data, but it is often not there yet.
+      get options() {
+        return { type: 'geojson', data: this.data } as Parameters<
+          Map['addSource']
+        >['1'];
+      }
+    }
+    const state = new Loading();
+    const features = () =>
+      (
+        map!.getSource<GeoJSONSource>('pending')!.serialize()
+          .data as FeatureCollection
+      ).features.length;
+
+    await render(
+      <template>
+        <MapLibreGL
+          @initOptions={{hash style=STYLE}}
+          @mapLoaded={{setMap}}
+          style="height:100px;"
+          as |m|
+        >
+          <m.source @sourceId="pending" @options={{state.options}} as |source|>
+            <source.layer @options={{hash id="pending-layer" type="circle"}} />
+          </m.source>
+        </MapLibreGL>
+      </template>,
+    );
+
+    assert.strictEqual(features(), 0, 'source added with no features');
+    assert.ok(map!.getLayer('pending-layer'), 'layer added');
+    assert.deepEqual(errors, [], 'no map error events');
+
+    state.data = {
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          properties: {},
+          geometry: { type: 'Point', coordinates: [0, 0] },
+        },
+      ],
+    };
+    await settled();
+    assert.strictEqual(features(), 1, 'data applied when it arrives');
+
+    state.data = undefined;
+    await settled();
+    assert.strictEqual(features(), 0, 'emptied when the data goes away');
+    assert.deepEqual(errors, [], 'no map error events');
+  });
 });

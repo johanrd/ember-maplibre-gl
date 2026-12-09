@@ -31,6 +31,12 @@ import {
  */
 export type SourceOptions = Parameters<Map['addSource']>['1'];
 
+// What a GeoJSON source holds while its data is not there yet, e.g. during a fetch.
+const NO_FEATURES: GeoJSONSourceSpecification['data'] = {
+  type: 'FeatureCollection',
+  features: [],
+};
+
 /** Signature for {@link MapLibreGLSource}. */
 export interface MapLibreGLSourceSignature {
   Args: {
@@ -118,7 +124,12 @@ export default class MapLibreGLSource extends Component<MapLibreGLSourceSignatur
     const source = this.args.map.getSource(this.sourceId);
 
     if (!source) {
-      this.args.map.addSource(this.sourceId, options);
+      this.args.map.addSource(
+        this.sourceId,
+        options.type === 'geojson' && !options.data
+          ? { ...options, data: NO_FEATURES }
+          : options,
+      );
       // Seed prev-refs so the first revalidation after creation is a no-op
       // when the consumer's @options reference is stable.
       if ('data' in options) this.prevData = options.data;
@@ -132,24 +143,24 @@ export default class MapLibreGLSource extends Component<MapLibreGLSourceSignatur
       'setData' in source &&
       typeof source.setData === 'function' &&
       'data' in options &&
-      options.data &&
       options.data !== this.prevData
     ) {
+      const data = options.data || NO_FEATURES;
       if (
-        typeof options.data === 'object' &&
-        'type' in options.data &&
-        options.data.type !== 'Feature' &&
-        options.data.type !== 'FeatureCollection'
+        typeof data === 'object' &&
+        'type' in data &&
+        data.type !== 'Feature' &&
+        data.type !== 'FeatureCollection'
       ) {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- duck-typed: verified via 'in' + typeof
         source.setData({
           type: 'Feature',
           properties: {},
-          geometry: options.data,
+          geometry: data,
         });
       } else {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- duck-typed: verified via 'in' + typeof
-        source.setData(options.data);
+        source.setData(data);
       }
       this.prevData = options.data;
     }
