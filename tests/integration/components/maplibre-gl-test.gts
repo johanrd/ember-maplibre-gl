@@ -1,6 +1,7 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
 import {
+  clearRender,
   render,
   rerender,
   settled,
@@ -590,5 +591,33 @@ module('Integration | Component | maplibre-gl', function (hooks) {
       assert.false(isWaiting(), 'wait ends when the component is destroyed');
       await rendered;
     });
+  });
+
+  test('it removes the map when the component goes away', async function (assert) {
+    const mapLoaded = sinon.spy();
+
+    await render(
+      <template>
+        <MapLibreGL
+          @initOptions={{hash style=STYLE}}
+          @mapLoaded={{mapLoaded}}
+          style="height:100px;"
+        />
+      </template>,
+    );
+    await rerender();
+
+    assert.true(mapLoaded.calledOnce, '@mapLoaded gets the map once');
+
+    const map = mapLoaded.firstCall.args[0] as Map;
+    const container = map.getContainer();
+    const remove = sinon.spy(map, 'remove');
+
+    await clearRender();
+
+    assert.true(remove.calledOnce, 'map.remove() called');
+    assert
+      .dom('canvas', container)
+      .doesNotExist('the canvas is gone from the container');
   });
 });

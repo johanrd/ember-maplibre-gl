@@ -112,13 +112,28 @@ export default class MapLibreGLSource extends Component<MapLibreGLSourceSignatur
     if (args.parent) associateDestroyableChild(args.parent, this);
 
     registerDestructor(this, () => {
-      try {
-        if (this.args.map.getSource(this.sourceId)) {
-          this.args.map.removeSource(this.sourceId);
+      const { map } = this.args;
+      const remove = () => {
+        try {
+          // Mapbox GL v1 has no getLayersOrder().
+          const layerIds =
+            map.getLayersOrder?.() ??
+            map.getStyle().layers.map((layer) => layer.id);
+          const used = layerIds.some(
+            (id) => map.getLayer(id)?.source === this.sourceId,
+          );
+          if (map.getSource(this.sourceId) && !used) {
+            map.removeSource(this.sourceId);
+          }
+          return !used;
+        } catch {
+          // Map may be in a broken state (e.g. WebGL context lost)
+          return true;
         }
-      } catch {
-        // Map may be in a broken state (e.g. WebGL context lost)
-      }
+      };
+      // MapLibre refuses to remove a source that a layer uses. A sibling map.layer
+      // is destroyed after this source: try again when it is gone.
+      if (!remove()) queueMicrotask(remove);
     });
   }
 
@@ -140,7 +155,10 @@ export default class MapLibreGLSource extends Component<MapLibreGLSourceSignatur
       this.args.map.addSource(
         this.sourceId,
         hasData(options)
-          ? options
+          ? // A copy: MapLibre writes a new url to the object an image source was given.
+            options.type === 'image'
+            ? { ...options }
+            : options
           : {
               ...options,
               // What the source had before a new style dropped it, or nothing yet.
@@ -183,6 +201,17 @@ export default class MapLibreGLSource extends Component<MapLibreGLSourceSignatur
         source.setData(options.data);
       }
       this.prevData = options.data;
+    }
+    if (
+      'updateImage' in source &&
+      typeof source.updateImage === 'function' &&
+      options.type === 'image' &&
+      options.url &&
+      options.url !== this.prevUrl
+    ) {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+      source.updateImage({ url: options.url });
+      this.prevUrl = options.url;
     }
     if (
       'setCoordinates' in source &&
