@@ -69,13 +69,19 @@ export interface MapLibreGLSignature {
      */
     initOptions: MapInitOptions;
 
-    /** Called once the map's style and tiles have loaded. Receives the map instance. */
+    /**
+     * Called once the map's style and tiles have loaded. Receives the map instance.
+     * On a reused map it is called at mount, while tiles may still be loading.
+     */
     mapLoaded?: (map: MaplibreMap) => void;
 
     /**
      * Cache the WebGL map instance on teardown and reuse it on remount.
      * Avoids expensive context creation on repeated route transitions.
      * Only works when `initOptions.style` is a URL string.
+     *
+     * A reused map takes `center` and `zoom` from `initOptions`. The other options are
+     * not applied again.
      */
     reuseMaps?: boolean;
 
