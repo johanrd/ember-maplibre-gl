@@ -3,7 +3,7 @@ import { setupRenderingTest } from 'ember-qunit';
 import { render, settled } from '@ember/test-helpers';
 import { tracked } from '@glimmer/tracking';
 import { hash } from '@ember/helper';
-import { NavigationControl, ScaleControl } from 'maplibre-gl';
+import { NavigationControl, ScaleControl, type IControl } from 'maplibre-gl';
 import MapLibreGL from 'ember-maplibre-gl/components/maplibre-gl';
 
 const STYLE = { version: 8 as const, sources: {}, layers: [] };
@@ -99,5 +99,76 @@ module('Integration | Component | maplibre-gl-control', function (hooks) {
     assert
       .dom('.maplibregl-ctrl-zoom-in')
       .doesNotExist('control removed from DOM');
+  });
+
+  test('the yielded on listens to the new control after @control changes', async function (assert) {
+    class EventedControl {
+      listeners = new Set<() => void>();
+      element = document.createElement('div');
+      onAdd() {
+        return this.element;
+      }
+      onRemove() {
+        this.element.remove();
+      }
+      on(_event: string, listener: () => void) {
+        this.listeners.add(listener);
+      }
+      off(_event: string, listener: () => void) {
+        this.listeners.delete(listener);
+      }
+      fire() {
+        for (const listener of this.listeners) listener();
+      }
+    }
+
+    const first = new EventedControl();
+    const second = new EventedControl();
+
+    class ControlState {
+      @tracked control: IControl = first;
+    }
+    const state = new ControlState();
+    const onPing = () => assert.step('ping');
+
+    await render(
+      <template>
+        <MapLibreGL
+          @initOptions={{hash style=STYLE}}
+          style="height:200px;"
+          as |map|
+        >
+          <map.control
+            @control={{state.control}}
+            @position="top-right"
+            as |control|
+          >
+            <control.on @event="ping" @action={{onPing}} />
+          </map.control>
+        </MapLibreGL>
+      </template>,
+    );
+
+    first.fire();
+    assert.verifySteps(['ping']);
+
+    state.control = second;
+    await settled();
+
+    second.fire();
+    assert.verifySteps(['ping'], 'listens on the new control');
+    assert.strictEqual(first.listeners.size, 0, 'and no longer on the old');
+
+    // A control without events: the listener goes, and the render does not throw.
+    state.control = new NavigationControl();
+    await settled();
+
+    assert.strictEqual(second.listeners.size, 0, 'listener removed');
+    assert.dom('.maplibregl-ctrl-zoom-in').exists('the new control is added');
+
+    state.control = first;
+    await settled();
+    first.fire();
+    assert.verifySteps(['ping'], 'listens again on a control with events');
   });
 });

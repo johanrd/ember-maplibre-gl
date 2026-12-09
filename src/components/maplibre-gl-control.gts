@@ -112,8 +112,11 @@ export default class MapLibreGLControl extends Component<MapLibreGLControlSignat
 
   /** @internal */
   get eventSource(): Evented | undefined {
-    const ctrl = this._currentControl;
-    return ctrl && 'on' in ctrl ? (ctrl as unknown as Evented) : undefined;
+    // From the argument, so that the yielded `on` follows a new @control.
+    const ctrl = this.args.control;
+    return ctrl && 'on' in ctrl && typeof ctrl.on === 'function'
+      ? (ctrl as unknown as Evented)
+      : undefined;
   }
 
   <template>
