@@ -19,6 +19,9 @@ import {
   isStyleLoaded,
 } from '../-private/style-revision.ts';
 
+// Layer components rendered per map and id: more than one while one replaces another.
+const rendered = new WeakMap<MaplibreMap, Record<string, number>>();
+
 /**
  * Layer options with optional `id` and `source` (auto-filled by the component).
  *
@@ -42,6 +45,8 @@ export interface MapLibreGLLayerSignature {
      *
      * The object is the full state: a `paint` or `layout` key, `filter`, `minzoom` or `maxzoom`
      * that is left out on a later render goes back to its default (`maxzoom` to 24).
+     * A layer the style already had keeps its own zoom bounds for those `@options` leaves out.
+     * `type`, `source` and `source-layer` are read only when the layer is added.
      */
     options: LayerOptions;
     /** Layer ID or position to insert this layer before in the stack. */
@@ -96,8 +101,15 @@ export default class MapLibreGLLayer extends Component<MapLibreGLLayerSignature>
 
     this.layerId = args.options?.id ?? guidFor(this);
 
+    const counts = rendered.get(args.map) ?? {};
+    rendered.set(args.map, counts);
+    counts[this.layerId] = (counts[this.layerId] ?? 0) + 1;
+
     if (args.parent) associateDestroyableChild(args.parent, this);
     registerDestructor(this, () => {
+      counts[this.layerId]!--;
+      // Another component with this id has taken the layer over.
+      if (counts[this.layerId]! > 0) return;
       try {
         if (this.args.map.getLayer(this.layerId))
           this.args.map?.removeLayer(this.layerId);
@@ -113,6 +125,7 @@ export default class MapLibreGLLayer extends Component<MapLibreGLLayerSignature>
   private prevFilter?: FilterSpecification;
   private prevMinzoom?: number;
   private prevMaxzoom?: number;
+  private zoomDefaults: [number, number] = [0, 24];
 
   // A style from setStyle() may lack the layer that @before names.
   private existingBefore() {
@@ -151,10 +164,9 @@ export default class MapLibreGLLayer extends Component<MapLibreGLLayerSignature>
         'filter' in options
           ? (options.filter as FilterSpecification | undefined)
           : undefined;
-      this.prevMinzoom =
-        'minzoom' in options && options.minzoom != null ? options.minzoom : 0;
-      this.prevMaxzoom =
-        'maxzoom' in options && options.maxzoom != null ? options.maxzoom : 24;
+      this.zoomDefaults = [0, 24];
+      this.prevMinzoom = options.minzoom ?? 0;
+      this.prevMaxzoom = options.maxzoom ?? 24;
       return;
     }
 
@@ -183,17 +195,15 @@ export default class MapLibreGLLayer extends Component<MapLibreGLLayerSignature>
       this.prevPaint = next;
     }
 
-    const minzoom =
-      'minzoom' in options && options.minzoom != null ? options.minzoom : 0;
-    const maxzoom =
-      'maxzoom' in options && options.maxzoom != null ? options.maxzoom : 24;
-    // A layer the style already had keeps its own zoom range until @options sets one.
-    const adopted = this.prevMinzoom === undefined;
-    const given = 'minzoom' in options || 'maxzoom' in options;
-    if (
-      (!adopted || given) &&
-      (minzoom !== this.prevMinzoom || maxzoom !== this.prevMaxzoom)
-    ) {
+    if (this.prevMinzoom === undefined) {
+      // A layer the style already had keeps its own bounds for those @options leaves out.
+      const layer = this.args.map.getLayer(this.layerId)!;
+      this.zoomDefaults = [layer.minzoom ?? 0, layer.maxzoom ?? 24];
+      [this.prevMinzoom, this.prevMaxzoom] = this.zoomDefaults;
+    }
+    const minzoom = options.minzoom ?? this.zoomDefaults[0];
+    const maxzoom = options.maxzoom ?? this.zoomDefaults[1];
+    if (minzoom !== this.prevMinzoom || maxzoom !== this.prevMaxzoom) {
       this.args.map.setLayerZoomRange(this.layerId, minzoom, maxzoom);
       this.prevMinzoom = minzoom;
       this.prevMaxzoom = maxzoom;

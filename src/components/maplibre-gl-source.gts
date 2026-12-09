@@ -85,7 +85,8 @@ export interface MapLibreGLSourceSignature {
  * Adds a data source to the map. Sources provide the data that layers render.
  * Supports GeoJSON, vector tiles, raster, image, and video source types.
  *
- * Updates to `@options` are applied reactively (e.g. setData for GeoJSON).
+ * A change to `data`, `coordinates`, `url` or `tiles` in `@options` updates the source.
+ * Other keys, such as `type` or `cluster`, are read only when the source is added.
  *
  * @access `<MapLibreGL>` as `map.source`
  * @example

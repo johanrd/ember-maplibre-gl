@@ -1,4 +1,4 @@
-import { module, test } from 'qunit';
+import QUnit, { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
 import { render, settled, waitUntil } from '@ember/test-helpers';
 import { tracked } from '@glimmer/tracking';
@@ -551,5 +551,46 @@ module('Integration | Component | maplibre-gl-image', function (hooks) {
     assert.deepEqual(errors.map(String), [], 'no load errors');
     assert.true(map?.hasImage('png'), 'raster image added');
     assert.true(map?.hasImage('svg'), 'SVG image added');
+  });
+
+  test('an error in @onLoad does not reach @onError', async function (assert) {
+    let map: Map | undefined;
+    const setMap = (m: Map) => {
+      map = m;
+    };
+    const onLoad = () => {
+      throw new Error('onLoad failed');
+    };
+    const onError = () => assert.step('onError');
+    // QUnit fails the test on the unhandled rejection otherwise.
+    const uncaught = sinon.stub(QUnit, 'onUncaughtException');
+
+    await render(
+      <template>
+        <MapLibreGL
+          @initOptions={{hash style=STYLE}}
+          @mapLoaded={{setMap}}
+          style="height:100px;"
+          as |m|
+        >
+          <m.image
+            @name="thrower"
+            @url={{PNG_DATA_URL}}
+            @onLoad={{onLoad}}
+            @onError={{onError}}
+          />
+        </MapLibreGL>
+      </template>,
+    );
+
+    assert.true(map!.hasImage('thrower'), 'the image is added');
+    await waitUntil(() => uncaught.called);
+    uncaught.restore();
+    assert.strictEqual(
+      (uncaught.firstCall.args[0] as Error).message,
+      'onLoad failed',
+      'the error is not caught',
+    );
+    assert.verifySteps([], '@onError is not called');
   });
 });

@@ -47,6 +47,8 @@ interface MapLibreGLLayerSignature {
          *
          * The object is the full state: a `paint` or `layout` key, `filter`, `minzoom` or `maxzoom`
          * that is left out on a later render goes back to its default (`maxzoom` to 24).
+         * A layer the style already had keeps its own zoom bounds for those `@options` leaves out.
+         * `type`, `source` and `source-layer` are read only when the layer is added.
          */
         options: LayerOptions;
         /** Layer ID or position to insert this layer before in the stack. */
@@ -73,7 +75,7 @@ interface MapLibreGLLayerSignature {
 | Arg | Type | Required | Description |
 |-----|------|----------|-------------|
 | `sourceId` | `string` | Yes | Source ID to render data from (pre-bound when used via `source.layer`). |
-| `options` | [LayerOptions](#layeroptions) | Yes | Layer specification (type, paint, layout, filter, etc.). The `id` and `source` are optional and auto-filled.  The object is the full state: a `paint` or `layout` key, `filter`, `minzoom` or `maxzoom` that is left out on a later render goes back to its default (`maxzoom` to 24). |
+| `options` | [LayerOptions](#layeroptions) | Yes | Layer specification (type, paint, layout, filter, etc.). The `id` and `source` are optional and auto-filled.  The object is the full state: a `paint` or `layout` key, `filter`, `minzoom` or `maxzoom` that is left out on a later render goes back to its default (`maxzoom` to 24). A layer the style already had keeps its own zoom bounds for those `@options` leaves out. `type`, `source` and `source-layer` are read only when the layer is added. |
 | `before` | `string` | No | Layer ID or position to insert this layer before in the stack. |
 
 ### LayerOptions

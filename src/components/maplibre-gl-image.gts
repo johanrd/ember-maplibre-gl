@@ -222,12 +222,12 @@ export default class MapLibreGLImage extends Component<MapLibreGLImageSignature>
             throw new SvgLoadError('Failed to load svg', event);
           },
         )
-        .catch((error) => this._onLoadError(load, error))
+        .then(this._onAdded, (error) => this._onLoadError(load, error))
         .finally(endWait);
     } else {
       this.fetchImage(url)
         .then((data) => this._onImage(load, url, name, options, data))
-        .catch((error) => this._onLoadError(load, error))
+        .then(this._onAdded, (error) => this._onLoadError(load, error))
         .finally(endWait);
     }
   };
@@ -308,8 +308,12 @@ export default class MapLibreGLImage extends Component<MapLibreGLImageSignature>
     map.addImage(name, image!, options);
 
     this._lastName = name;
+    return true;
+  };
 
-    this.onLoad();
+  // Outside _onImage, so that an error in @onLoad does not reach @onError.
+  private _onAdded = (added?: boolean) => {
+    if (added) this.onLoad();
   };
 
   <template>{{this.loadImage @url @name @options @width @height}}</template>

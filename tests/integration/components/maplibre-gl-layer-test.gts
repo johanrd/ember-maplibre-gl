@@ -854,6 +854,70 @@ module('Integration | Component | maplibre-gl-layer', function (hooks) {
     await settled();
 
     assert.strictEqual(map!.getLayer('existing')?.minzoom, 0, 'set when given');
+    assert.strictEqual(
+      map!.getLayer('existing')?.maxzoom,
+      12,
+      'the bound not given is kept',
+    );
+
+    state.layerOptions = { id: 'existing', type: 'circle' };
+    await settled();
+
+    assert.strictEqual(
+      map!.getLayer('existing')?.minzoom,
+      8,
+      "a dropped bound goes back to the style's",
+    );
+  });
+
+  test('replacing a layer by one with the same id keeps the layer', async function (assert) {
+    let map: Map | undefined;
+    const setMap = (m: Map) => {
+      map = m;
+    };
+
+    class Swap {
+      @tracked swap = false;
+      @tracked show = true;
+    }
+    const state = new Swap();
+
+    await render(
+      <template>
+        <MapLibreGL
+          @initOptions={{hash style=STYLE}}
+          @mapLoaded={{setMap}}
+          style="height:100px;"
+          as |m|
+        >
+          <m.source
+            @sourceId="src"
+            @options={{hash type="geojson" data=GEOJSON}}
+          />
+          {{#if state.show}}
+            {{#if state.swap}}
+              <m.layer
+                @sourceId="src"
+                @options={{hash id="same" type="circle"}}
+              />
+            {{else}}
+              <m.layer
+                @sourceId="src"
+                @options={{hash id="same" type="circle"}}
+              />
+            {{/if}}
+          {{/if}}
+        </MapLibreGL>
+      </template>,
+    );
+
+    state.swap = true;
+    await settled();
+    assert.ok(map!.getLayer('same'), 'the new component keeps the layer');
+
+    state.show = false;
+    await settled();
+    assert.notOk(map!.getLayer('same'), 'and removes it when it goes');
   });
 
   test('@before moves a layer only when it changes', async function (assert) {

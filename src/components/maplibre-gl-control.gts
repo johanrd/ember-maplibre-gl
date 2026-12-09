@@ -107,7 +107,7 @@ export default class MapLibreGLControl extends Component<MapLibreGLControlSignat
 
     this._currentControl = control;
     this._currentPosition = position;
-    this.args.map.addControl(control, position);
+    if (control) this.args.map.addControl(control, position);
   };
 
   /** @internal */
