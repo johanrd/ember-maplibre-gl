@@ -112,7 +112,7 @@ export interface MapLibreGLSignature {
       },
     ];
     /**
-     * Yielded when the map cannot be created (e.g. no WebGL) or its style fails to load.
+     * Yielded when the map cannot be created (e.g. no WebGL) or its first style fails to load.
      * Receives an `Error` with a `.message` property. Other errors are logged to the console.
      */
     error: [Error];
