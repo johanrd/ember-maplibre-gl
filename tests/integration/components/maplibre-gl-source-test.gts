@@ -559,4 +559,76 @@ module('Integration | Component | maplibre-gl-source', function (hooks) {
       'setData received the replacement FeatureCollection with 2 features',
     );
   });
+
+  test('a geojson source without data yet is added empty, and its layers with it', async function (assert) {
+    const errors: string[] = [];
+    let map: Map | undefined;
+    const setMap = (m: Map) => {
+      map = m;
+      m.on('error', (e) => errors.push(e.error.message));
+    };
+
+    class Loading {
+      @tracked data: FeatureCollection | undefined;
+    }
+    const state = new Loading();
+    const loaded: FeatureCollection = {
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          properties: {},
+          geometry: { type: 'Point', coordinates: [0, 0] },
+        },
+      ],
+    };
+    const data = (id: string) =>
+      map!.getSource<GeoJSONSource>(id)!.serialize().data as FeatureCollection;
+
+    await render(
+      <template>
+        <MapLibreGL
+          @initOptions={{hash style=STYLE}}
+          @mapLoaded={{setMap}}
+          style="height:100px;"
+          as |m|
+        >
+          <m.source
+            @sourceId="pending"
+            @options={{hash type="geojson" data=state.data}}
+            as |source|
+          >
+            <source.layer @options={{hash id="pending-layer" type="circle"}} />
+          </m.source>
+          <m.source @sourceId="other" @options={{hash type="geojson"}} />
+        </MapLibreGL>
+      </template>,
+    );
+
+    assert.strictEqual(data('pending').features.length, 0, 'added empty');
+    assert.ok(map!.getLayer('pending-layer'), 'layer added');
+    assert.notStrictEqual(
+      data('pending'),
+      data('other'),
+      'each source has its own empty collection',
+    );
+    assert.deepEqual(errors, [], 'no map error events');
+
+    state.data = loaded;
+    await settled();
+    assert.strictEqual(data('pending'), loaded, 'data applied when it arrives');
+
+    state.data = undefined;
+    await settled();
+    assert.strictEqual(
+      data('pending'),
+      loaded,
+      'features stay while the data is away, e.g. during a refetch',
+    );
+
+    map!.setStyle(STYLE, { diff: false });
+    await settled();
+    assert.strictEqual(data('pending'), loaded, 'and through a style change');
+    assert.deepEqual(errors, [], 'no map error events');
+  });
 });

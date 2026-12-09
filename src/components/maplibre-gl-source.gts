@@ -31,6 +31,22 @@ import {
  */
 export type SourceOptions = Parameters<Map['addSource']>['1'];
 
+/**
+ * A GeoJSON source whose `data` may be missing while it is not there yet (e.g. during a fetch).
+ * The source is added empty and gets the data when it arrives. While `data` is missing later
+ * on, the source keeps its features: pass an empty FeatureCollection to clear it.
+ */
+export type PendingGeoJSONSourceOptions = Omit<
+  GeoJSONSourceSpecification,
+  'data'
+> &
+  Partial<Pick<GeoJSONSourceSpecification, 'data'>>;
+
+const hasData = (
+  options: SourceOptions | PendingGeoJSONSourceOptions,
+): options is SourceOptions =>
+  options.type !== 'geojson' || options.data != null;
+
 /** Signature for {@link MapLibreGLSource}. */
 export interface MapLibreGLSourceSignature {
   Args: {
@@ -38,8 +54,11 @@ export interface MapLibreGLSourceSignature {
     map: Map;
     /** Custom source ID. Auto-generated if omitted. */
     sourceId?: string;
-    /** Source specification matching MapLibre's `addSource` API (type, data, tiles, url, etc.). */
-    options: SourceOptions;
+    /**
+     * Source specification matching MapLibre's `addSource` API (type, data, tiles, url, etc.).
+     * A GeoJSON source may leave out `data` until it is there.
+     */
+    options: SourceOptions | PendingGeoJSONSourceOptions;
     /** Parent component for destroyable association (pre-bound by parent). */
     parent?: MapLibreGL;
   };
@@ -118,10 +137,22 @@ export default class MapLibreGLSource extends Component<MapLibreGLSourceSignatur
     const source = this.args.map.getSource(this.sourceId);
 
     if (!source) {
-      this.args.map.addSource(this.sourceId, options);
+      this.args.map.addSource(
+        this.sourceId,
+        hasData(options)
+          ? options
+          : {
+              ...options,
+              // What the source had before a new style dropped it, or nothing yet.
+              data: this.prevData ?? {
+                type: 'FeatureCollection',
+                features: [],
+              },
+            },
+      );
       // Seed prev-refs so the first revalidation after creation is a no-op
       // when the consumer's @options reference is stable.
-      if ('data' in options) this.prevData = options.data;
+      if (hasData(options) && 'data' in options) this.prevData = options.data;
       if ('coordinates' in options) this.prevCoordinates = options.coordinates;
       if ('url' in options) this.prevUrl = options.url;
       if ('tiles' in options) this.prevTiles = options.tiles;
