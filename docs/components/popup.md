@@ -37,13 +37,15 @@ import MapLibreGLPopup from 'ember-maplibre-gl/components/maplibre-gl-popup';
 interface MapLibreGLPopupSignature {
     Args: {
         /** The MapLibre map instance (pre-bound by parent). */
-        map: maplibregl.Map;
+        map: MaplibreMap;
         /** Marker to attach this popup to. When set, the popup opens on marker interaction. */
         marker?: Marker;
         /** Geographic position for standalone popups (not attached to a marker). Reactively updates. Note: changing `lngLat` will reopen a user-closed popup. */
         lngLat?: LngLatLike;
         /** Popup configuration passed once at construction (closeButton, closeOnClick, anchor, offset, etc.). */
         initOptions?: PopupOptions;
+        /** The map library whose `Popup` to use (pre-bound by parent). */
+        mapLib?: Library;
     };
     Blocks: {
         /** Yields an `on` component for listening to popup events (open, close). Block content becomes the popup DOM. */

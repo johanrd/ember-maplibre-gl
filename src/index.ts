@@ -2,6 +2,8 @@ export { default as MapLibreGL } from './components/maplibre-gl.gts';
 export type {
   MapLibreGLSignature,
   MapInitOptions,
+  MapLibrary,
+  MapConstructor,
 } from './components/maplibre-gl.gts';
 
 export { default as MapLibreGLCall } from './components/maplibre-gl-call.gts';

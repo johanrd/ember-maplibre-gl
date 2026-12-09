@@ -61,13 +61,15 @@ interface MapLibreGLMarkerSignature {
         defaultPin?: boolean;
         /** Parent component for destroyable association (pre-bound by parent). */
         parent?: MapLibreGL;
+        /** The map library whose `Marker` and `Popup` to use (pre-bound by parent). */
+        mapLib?: Library;
     };
     Blocks: {
         /** Yields a pre-bound `popup` (attached to this marker) and `on` for marker events (e.g. dragend). */
         default: [
             {
                 /** Attach a popup to this marker. Pre-bound with map and marker reference. */
-                popup: WithBoundArgs<typeof MapLibreGLPopup, 'map' | 'marker'>;
+                popup: WithBoundArgs<typeof MapLibreGLPopup, 'map' | 'marker' | 'mapLib'>;
                 /** Listen to marker events (drag, dragstart, dragend). Pre-bound with eventSource. */
                 on: WithBoundArgs<typeof MapLibreGLOn, 'eventSource'>;
             }

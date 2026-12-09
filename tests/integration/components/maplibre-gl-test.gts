@@ -12,7 +12,6 @@ import { tracked } from '@glimmer/tracking';
 import { hash, array } from '@ember/helper';
 import MapLibreGL from 'ember-maplibre-gl/components/maplibre-gl';
 import type { Map } from 'maplibre-gl';
-import mapboxgl from 'mapbox-gl';
 import sinon from 'sinon';
 
 const STYLE = { version: 8 as const, sources: {}, layers: [] };
@@ -89,36 +88,6 @@ module('Integration | Component | maplibre-gl', function (hooks) {
     assert.dom('[data-test-call]').hasText('yes');
   });
 
-  test('it works with Mapbox GL JS v1 via @mapLib', async function (assert) {
-    let mapInstance: Map | undefined;
-
-    const onMapLoaded = (map: Map) => {
-      mapInstance = map;
-    };
-
-    const MapLib = mapboxgl.Map as unknown as new (...args: unknown[]) => Map;
-
-    await render(
-      <template>
-        <MapLibreGL
-          @initOptions={{hash style=STYLE_URL center=(array 0 0) zoom=1}}
-          @mapLib={{MapLib}}
-          @mapLoaded={{onMapLoaded}}
-          style="height:200px;"
-        >
-          <span data-test-mapbox-loaded>loaded</span>
-        </MapLibreGL>
-      </template>,
-    );
-
-    assert.dom('[data-test-mapbox-loaded]').exists('Mapbox GL v1 map loaded');
-    assert.ok(mapInstance, 'mapLoaded received the Mapbox map instance');
-    assert.ok(
-      typeof mapInstance!.flyTo === 'function',
-      'map instance has flyTo method',
-    );
-  });
-
   test('it yields the map instance', async function (assert) {
     await render(
       <template>
@@ -188,6 +157,7 @@ module('Integration | Component | maplibre-gl', function (hooks) {
             @initOptions={{hash style=STYLE_URL center=(array 0 0) zoom=1}}
             @reuseMaps={{true}}
             @mapLoaded={{captureMap}}
+            class="mapboxgl-map"
             style="height:200px;"
           >
             <span data-test-reuse-loaded>loaded</span>
@@ -214,6 +184,9 @@ module('Integration | Component | maplibre-gl', function (hooks) {
       firstCanvas,
       'same WebGL canvas reused across remounts',
     );
+    assert
+      .dom('.maplibregl-map > .maplibregl-canvas-container canvas')
+      .exists('the canvas moved along, whatever classes the element has');
   });
 
   test('@mapLoaded on a reused map runs with the error listener in place', async function (assert) {

@@ -1,12 +1,13 @@
 import Component from '@glimmer/component';
 import { assert } from '@ember/debug';
-import {
+import type {
   Marker,
   Popup,
-  type PopupOptions,
-  type LngLatLike,
-  type Map as MaplibreMap,
+  PopupOptions,
+  LngLatLike,
+  Map as MaplibreMap,
 } from 'maplibre-gl';
+import { maplibre, type Library } from '../-private/library.ts';
 import MapLibreGLOn from './maplibre-gl-on.gts';
 import type { WithBoundArgs } from '@glint/template';
 import { hash } from '@ember/helper';
@@ -24,6 +25,8 @@ export interface MapLibreGLPopupSignature {
     lngLat?: LngLatLike;
     /** Popup configuration passed once at construction (closeButton, closeOnClick, anchor, offset, etc.). */
     initOptions?: PopupOptions;
+    /** The map library whose `Popup` to use (pre-bound by parent). */
+    mapLib?: Library;
   };
   Blocks: {
     /** Yields an `on` component for listening to popup events (open, close). Block content becomes the popup DOM. */
@@ -66,13 +69,13 @@ export default class MapLibreGLPopup extends Component<MapLibreGLPopupSignature>
       args.map,
     );
 
-    const { initOptions, marker, map, lngLat } = args;
+    const { initOptions, marker, map, lngLat, mapLib = maplibre } = args;
 
     const options = {
       ...initOptions,
     };
 
-    this.popup = new Popup(options).setDOMContent(this.domContent);
+    this.popup = new mapLib.Popup(options).setDOMContent(this.domContent);
 
     if (marker === undefined) {
       if (lngLat) this.popup.setLngLat(lngLat);

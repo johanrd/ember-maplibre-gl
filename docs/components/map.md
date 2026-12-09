@@ -62,8 +62,14 @@ interface MapLibreGLSignature {
          * not applied again.
          */
         reuseMaps?: boolean;
-        /** Override the map constructor (e.g. for testing or mapbox-gl compatibility). */
-        mapLib?: new (...args: unknown[]) => MaplibreMap;
+        /**
+         * The map library to use in place of MapLibre GL JS, e.g. the `mapbox-gl` module:
+         * an object with `Map`, `Marker` and `Popup` classes.
+         *
+         * A map constructor alone is also accepted (e.g. for testing). Markers and popups
+         * then still come from MapLibre GL JS.
+         */
+        mapLib?: MapLibrary | MapConstructor;
     };
     Blocks: {
         /**
@@ -81,11 +87,11 @@ interface MapLibreGLSignature {
                 /** Add a rendering layer directly (without an explicit source component). */
                 layer: WithBoundArgs<typeof MapLibreGLLayer, 'map' | 'parent'>;
                 /** Place a draggable marker on the map. */
-                marker: WithBoundArgs<typeof MapLibreGLMarker, 'map' | 'parent'>;
+                marker: WithBoundArgs<typeof MapLibreGLMarker, 'map' | 'parent' | 'mapLib'>;
                 /** Bind an event listener to the map. */
                 on: WithBoundArgs<typeof MapLibreGLOn, 'eventSource'>;
                 /** Show a popup overlay on the map. */
-                popup: WithBoundArgs<typeof MapLibreGLPopup, 'map'>;
+                popup: WithBoundArgs<typeof MapLibreGLPopup, 'map' | 'mapLib'>;
                 /** Add a data source (GeoJSON, vector tiles, etc.) to the map. */
                 source: WithBoundArgs<typeof MapLibreGLSource, 'map' | 'parent'>;
                 /** The underlying MapLibre map instance (always defined inside the default block). */
@@ -112,7 +118,7 @@ interface MapLibreGLSignature {
 | `initOptions` | [MapInitOptions](#mapinitoptions) | Yes | MapLibre map options (style, center, zoom, etc.). Passed once at construction; later changes are ignored. The `container` property is managed internally and should be omitted.  To change the style later, call `map.setStyle()` on the instance. The sources, layers and images declared in the block are added again when the new style has loaded. |
 | `mapLoaded` | `Function` | No | Called once the map's style and tiles have loaded. Receives the map instance. On a reused map it is called at mount, while tiles may still be loading. |
 | `reuseMaps` | `boolean` | No | Cache the WebGL map instance on teardown and reuse it on remount. Avoids expensive context creation on repeated route transitions. Only works when `initOptions.style` is a URL string.  A reused map takes `center` and `zoom` from `initOptions`. The other options are not applied again. |
-| `mapLib` | `MapConstructor` | No | Override the map constructor (e.g. for testing or mapbox-gl compatibility). |
+| `mapLib` | `MapLibrary \| MapConstructor` | No | The map library to use in place of MapLibre GL JS, e.g. the `mapbox-gl` module: an object with `Map`, `Marker` and `Popup` classes.  A map constructor alone is also accepted (e.g. for testing). Markers and popups then still come from MapLibre GL JS. |
 
 ### MapInitOptions
 
@@ -229,25 +235,31 @@ A wait ends when:
 
 A stub constructor passed to `@mapLib` must fire `load`, or each test waits 10 seconds. The waiters and their timers live in development builds, which includes test builds. A production build has neither.
 
-## Custom Map Constructor
+## Custom Map Library
 
-The `@mapLib` arg lets you swap in a different map constructor. This is useful for:
+The `@mapLib` arg replaces MapLibre GL JS. It takes one of two forms:
 
-- **Testing** — pass a mock/stub constructor to avoid WebGL in tests
-- **Mapbox GL JS** — in theory, Mapbox's `Map` class could work since MapLibre forked from it, but API drift means this is not guaranteed
-- **Custom subclasses** — extend `maplibregl.Map` with project-specific behavior
+| Form | Use |
+| --- | --- |
+| A library object with `Map`, `Marker` and `Popup` classes, such as the `mapbox-gl` module | The map, markers and popups come from that library. A missing `Marker` or `Popup` falls back to MapLibre's. |
+| A map constructor | Only the map is replaced: a subclass of `maplibregl.Map`, or a stub in tests. |
 
 ```gts
 import MapLibreGL from 'ember-maplibre-gl/components/maplibre-gl';
-import { Map as CustomMap } from 'some-maplibre-fork';
+import mapboxgl from 'mapbox-gl';
 
 const options = { style: '...', center: [0, 0], zoom: 2 };
 
 <template>
-  <MapLibreGL @initOptions={{options}} @mapLib={{CustomMap}} />
+  <MapLibreGL @initOptions={{options}} @mapLib={{mapboxgl}} />
 </template>
 ```
 
+Mapbox GL JS v1 (1.13) is covered by the tests, with these limits:
+
+- Change the style with `map.setStyle(style, { diff: false })`. A diffed `setStyle()` fires no `style.load` in Mapbox GL JS v1, so the components do not add their sources, layers and images again.
+- The component types are MapLibre's, so Mapbox-only options may need a cast.
+
 ::: warning
-The constructor must be API-compatible with `maplibregl.Map`. Passing an incompatible constructor will likely cause runtime errors in sub-components that call MapLibre-specific methods.
+The classes must be API-compatible with MapLibre's. Other libraries and versions are not tested.
 :::
