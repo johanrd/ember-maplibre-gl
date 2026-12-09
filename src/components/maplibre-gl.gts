@@ -69,7 +69,10 @@ export interface MapLibreGLSignature {
      */
     initOptions: MapInitOptions;
 
-    /** Called once the map's style and tiles have loaded. Receives the map instance. */
+    /**
+     * Called once the map's style and tiles have loaded. Receives the map instance.
+     * On a reused map it is called at mount, while tiles may still be loading.
+     */
     mapLoaded?: (map: MaplibreMap) => void;
 
     /**

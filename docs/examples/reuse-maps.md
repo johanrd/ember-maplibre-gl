@@ -34,15 +34,19 @@ const options = {
 
 When `@reuseMaps` is `true` and the component is torn down, the map canvas is detached from the DOM but kept in memory. The next `<MapLibreGL>` component that mounts with `@reuseMaps={{true}}` and the same `style` URL in `@initOptions` re-attaches the cached map, with its style and loaded tiles.
 
+One map is kept per style URL. A map is destroyed, not kept, when its style was changed with `setStyle()` or had not loaded yet.
+
+`@mapLoaded` is called for each component that mounts, on a reused map at once: after a jump to a new `center` or `zoom`, the tiles there may still be loading.
+
 What the new component's `@initOptions` do on a reused map:
 
 | Option | On reuse |
 | --- | --- |
 | `center`, `zoom` | Applied: the map jumps there. Leave them out to keep the viewport the map had. |
-| `bearing`, `pitch` | Not applied: the map keeps the ones it had. |
-| All others (`interactive`, `hash`, `attributionControl`, …) | Not applied: they are read only when a map is built. |
+| `bounds`, `bearing`, `pitch` | Not applied: the map keeps the view it had. |
+| All others (`interactive`, `hash`, `attributionControl`, …) | Not applied: MapLibre reads them only when it builds a map. For an option with a setter, such as `maxBounds`, call the setter with `<map.call>`. |
 
-Components that share a style URL should therefore use compatible `@initOptions`. Sources, layers, markers and other content from the block are removed with the old component and added by the new one.
+Components that share a style URL should therefore use compatible `@initOptions`. Sources, layers, images, markers, popups, controls and listeners from the block are removed with the old component and added by the new one. What the app changed through `<map.call>`, `map.instance` or `@mapLoaded` (a `setMaxBounds`, a `setFilter` on a style layer, a layer added by hand) stays on the map: undo it in the app if the next component must not see it.
 
 ::: tip
 Combine `@reuseMaps` with route-level `model` hooks to avoid unnecessary data refetching alongside the instant map restore.
