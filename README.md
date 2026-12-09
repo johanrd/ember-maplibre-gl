@@ -71,6 +71,26 @@ import MapLibreGL from 'ember-maplibre-gl/components/maplibre-gl';
 </template>
 ```
 
+### Using Mapbox GL JS
+
+Pass the `mapbox-gl` module as `@mapLib`. The map, markers and popups then come from Mapbox GL JS:
+
+```gts
+import mapboxgl from 'mapbox-gl';
+import 'mapbox-gl/dist/mapbox-gl.css';
+
+<template>
+  <MapLibreGL @mapLib={{mapboxgl}} @initOptions={{hash style=this.style}} as |map|>
+    <map.marker @lngLat={{array -74.5 40}}>Here</map.marker>
+  </MapLibreGL>
+</template>
+```
+
+- Tested with Mapbox GL JS v1 (1.13). Later versions need an access token and are not covered by the tests.
+- The component types are MapLibre's, so Mapbox-only options and controls may need a cast.
+- Change the style with `map.setStyle(style, { diff: false })`. Mapbox GL JS v1 fires no `style.load` for a diffed `setStyle()`, so the components do not add their sources, layers and images again, and `@reuseMaps` pools the map under its first style.
+- `maplibre-gl` stays a peer dependency.
+
 ## Components
 
 | Component | Description |
@@ -92,6 +112,7 @@ import MapLibreGL from 'ember-maplibre-gl/components/maplibre-gl';
 - MapLibre GL JS v5 and above (for v6+, configure the worker — see
   [Installation](#maplibre-v6-configure-the-worker) and the
   [v5 → v6 migration guide](https://maplibre.org/maplibre-gl-js/docs/guides/v5-to-v6-migration-guide/))
+- Mapbox GL JS v1 through `@mapLib` (see [Using Mapbox GL JS](#using-mapbox-gl-js))
 
 
 ## Acknowledgements

@@ -178,7 +178,8 @@ function parseArgs(declContent, componentName) {
     let type = m[4].replace(/;\s*$/, '').trim();
 
     // Skip pre-bound args
-    if (PREBOUND_ARGS.has(name)) continue;
+    if (PREBOUND_ARGS.has(name) || description.includes('pre-bound by parent'))
+      continue;
 
     // Simplify common types for display
     type = type

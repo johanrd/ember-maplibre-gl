@@ -14,12 +14,19 @@ import { hash } from '@ember/helper';
 import type { WithBoundArgs } from '@glint/template';
 import { modifier } from 'ember-modifier';
 
-import {
+import type {
   Map as MaplibreMap,
-  type MapOptions,
-  type MapContextEvent,
-  type ErrorEvent as MapErrorEvent,
+  MapOptions,
+  MapContextEvent,
+  ErrorEvent as MapErrorEvent,
 } from 'maplibre-gl';
+import {
+  resolveLibrary,
+  type MapConstructor,
+  type MapLibrary,
+} from '../-private/library.ts';
+
+export type { MapLibrary, MapConstructor };
 
 import {
   isDestroyed,
@@ -44,6 +51,8 @@ const loadWaiter = buildWaiter('ember-maplibre-gl:map-load');
 // See recycle: https://github.com/visgl/react-map-gl/blob/c41e00c/modules/react-maplibre/src/maplibre/maplibre.ts#L342-L349
 interface SavedMap {
   map: MaplibreMap;
+  /** The constructor that built the map. */
+  Map: unknown;
   container: HTMLElement;
 }
 
@@ -85,8 +94,14 @@ export interface MapLibreGLSignature {
      */
     reuseMaps?: boolean;
 
-    /** Override the map constructor (e.g. for testing or mapbox-gl compatibility). */
-    mapLib?: new (...args: unknown[]) => MaplibreMap;
+    /**
+     * The map library to use in place of MapLibre GL JS, e.g. the `mapbox-gl` module:
+     * an object with `Map`, `Marker` and `Popup` classes.
+     *
+     * A map constructor alone is also accepted (e.g. for testing). Markers and popups
+     * then still come from MapLibre GL JS.
+     */
+    mapLib?: MapLibrary | MapConstructor;
   };
   Blocks: {
     /**
@@ -104,11 +119,14 @@ export interface MapLibreGLSignature {
         /** Add a rendering layer directly (without an explicit source component). */
         layer: WithBoundArgs<typeof MapLibreGLLayer, 'map' | 'parent'>;
         /** Place a draggable marker on the map. */
-        marker: WithBoundArgs<typeof MapLibreGLMarker, 'map' | 'parent'>;
+        marker: WithBoundArgs<
+          typeof MapLibreGLMarker,
+          'map' | 'parent' | 'mapLib'
+        >;
         /** Bind an event listener to the map. */
         on: WithBoundArgs<typeof MapLibreGLOn, 'eventSource'>;
         /** Show a popup overlay on the map. */
-        popup: WithBoundArgs<typeof MapLibreGLPopup, 'map'>;
+        popup: WithBoundArgs<typeof MapLibreGLPopup, 'map' | 'mapLib'>;
         /** Add a data source (GeoJSON, vector tiles, etc.) to the map. */
         source: WithBoundArgs<typeof MapLibreGLSource, 'map' | 'parent'>;
         /** The underlying MapLibre map instance (always defined inside the default block). */
@@ -148,9 +166,7 @@ export interface MapLibreGLSignature {
  */
 export default class MapLibreGL extends Component<MapLibreGLSignature> {
   /** @internal */
-  mapLibrary =
-    this.args.mapLib ||
-    (MaplibreMap as new (...args: unknown[]) => MaplibreMap);
+  library = resolveLibrary(this.args.mapLib);
   /** @internal */
   @tracked mapLoaded = false;
 
@@ -244,8 +260,10 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
       // URL should use compatible initOptions.
       const styleUrl =
         typeof options.style === 'string' ? options.style : undefined;
-      const reused =
+      const pooled =
         this.args.reuseMaps && styleUrl ? savedMaps.get(styleUrl) : undefined;
+      // A pooled map from another library is not reused; this component's teardown replaces it.
+      const reused = pooled?.Map === this.library.Map ? pooled : undefined;
 
       // Type for MapLibre private internals we depend on for reuse.
       type MapInternals = {
@@ -269,11 +287,17 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
         // discard anything else (stale Ember template content, comment nodes).
         // MapLibre also adds 'maplibregl-map' to the container during construction,
         // so we add it to the new element (but don't overwrite consumer's classes).
-        element.classList.add('maplibregl-map');
+        // Mapbox GL uses the `mapboxgl-` prefix.
+        const prefix = oldContainer.querySelector(
+          ':scope > .mapboxgl-canvas-container',
+        )
+          ? 'mapboxgl-'
+          : 'maplibregl-';
+        element.classList.add(`${prefix}map`);
         for (const child of [...oldContainer.childNodes]) {
           const isMapInternal =
             child instanceof Element &&
-            [...child.classList].some((c) => c.startsWith('maplibregl-'));
+            [...child.classList].some((c) => c.startsWith(prefix));
           if (isMapInternal) element.appendChild(child);
         }
 
@@ -291,8 +315,13 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
         // the style via setStyle(). We don't need that because savedMaps is keyed by style
         // URL — we only reuse maps with a matching style.
         this.map.resize();
+        // One call, so that the zoom applies before the center is constrained. A key
+        // that is present but undefined becomes NaN in Mapbox GL v1.
         if (options.center !== undefined || options.zoom !== undefined) {
-          this.map.jumpTo({ center: options.center, zoom: options.zoom });
+          this.map.jumpTo({
+            ...(options.center !== undefined && { center: options.center }),
+            ...(options.zoom !== undefined && { zoom: options.zoom }),
+          });
         }
 
         // Step 5: signal load directly instead of simulating a 'load' event
@@ -315,7 +344,7 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
           reused.map.remove();
         }
         try {
-          this.map = new this.mapLibrary({
+          this.map = new this.library.Map({
             ...options,
             container: element,
           });
@@ -396,6 +425,7 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
 
           savedMaps.set(styleUrl, {
             map: this.map,
+            Map: this.library.Map,
             container: this.map.getContainer(),
           });
         } else {
@@ -420,9 +450,11 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
             control=(component MapLibreGLControl map=this.map parent=this)
             image=(component MapLibreGLImage map=this.map parent=this)
             layer=(component MapLibreGLLayer map=this.map parent=this)
-            marker=(component MapLibreGLMarker map=this.map parent=this)
+            marker=(component
+              MapLibreGLMarker map=this.map parent=this mapLib=this.library
+            )
             on=(component MapLibreGLOn eventSource=this.map)
-            popup=(component MapLibreGLPopup map=this.map)
+            popup=(component MapLibreGLPopup map=this.map mapLib=this.library)
             source=(component MapLibreGLSource map=this.map parent=this)
             instance=this.map
             component=this

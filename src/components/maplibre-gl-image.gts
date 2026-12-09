@@ -225,13 +225,31 @@ export default class MapLibreGLImage extends Component<MapLibreGLImageSignature>
         .catch((error) => this._onLoadError(load, error))
         .finally(endWait);
     } else {
-      this.args.map
-        .loadImage(url)
-        .then(({ data }) => this._onImage(load, url, name, options, data))
+      this.fetchImage(url)
+        .then((data) => this._onImage(load, url, name, options, data))
         .catch((error) => this._onLoadError(load, error))
         .finally(endWait);
     }
   };
+
+  // MapLibre GL returns a promise; Mapbox GL calls back.
+  private fetchImage(url: string) {
+    type MapImage = Parameters<MaplibreMap['addImage']>[1];
+    type LoadImage = (
+      url: string,
+      callback: (error?: Error | null, image?: MapImage) => void,
+    ) => Promise<{ data: MapImage }> | undefined;
+
+    return new Promise<MapImage>((resolve, reject) => {
+      const map = this.args.map as unknown as { loadImage: LoadImage };
+      const promise = map.loadImage(url, (error, image) =>
+        error || !image
+          ? reject(error ?? new Error(`Could not load image "${url}"`))
+          : resolve(image),
+      );
+      promise?.then(({ data }) => resolve(data), reject);
+    });
+  }
 
   /** @internal */
   _onLoadError = (load: number, error: unknown) => {

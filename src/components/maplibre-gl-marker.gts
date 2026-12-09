@@ -1,12 +1,13 @@
 import Component from '@glimmer/component';
 import { assert } from '@ember/debug';
 
-import {
+import type {
   Marker,
-  type MarkerOptions,
-  type LngLatLike,
-  type Map as MaplibreMap,
+  MarkerOptions,
+  LngLatLike,
+  Map as MaplibreMap,
 } from 'maplibre-gl';
+import { maplibre, type Library } from '../-private/library.ts';
 
 import MapLibreGLOn from './maplibre-gl-on.gts';
 import MapLibreGLPopup from './maplibre-gl-popup.gts';
@@ -38,13 +39,18 @@ export interface MapLibreGLMarkerSignature {
     defaultPin?: boolean;
     /** Parent component for destroyable association (pre-bound by parent). */
     parent?: MapLibreGL;
+    /** The map library whose `Marker` and `Popup` to use (pre-bound by parent). */
+    mapLib?: Library;
   };
   Blocks: {
     /** Yields a pre-bound `popup` (attached to this marker) and `on` for marker events (e.g. dragend). */
     default: [
       {
         /** Attach a popup to this marker. Pre-bound with map and marker reference. */
-        popup: WithBoundArgs<typeof MapLibreGLPopup, 'map' | 'marker'>;
+        popup: WithBoundArgs<
+          typeof MapLibreGLPopup,
+          'map' | 'marker' | 'mapLib'
+        >;
         /** Listen to marker events (drag, dragstart, dragend). Pre-bound with eventSource. */
         on: WithBoundArgs<typeof MapLibreGLOn, 'eventSource'>;
       },
@@ -95,7 +101,7 @@ export default class MapLibreGLMarker extends Component<MapLibreGLMarkerSignatur
       args.lngLat,
     );
 
-    this.marker = new Marker(this.markerOptions)
+    this.marker = new (args.mapLib ?? maplibre).Marker(this.markerOptions)
       .setLngLat(args.lngLat)
       .addTo(args.map);
 
@@ -136,7 +142,9 @@ export default class MapLibreGLMarker extends Component<MapLibreGLMarkerSignatur
     {{#in-element this.domContent}}
       {{yield
         (hash
-          popup=(component MapLibreGLPopup map=@map marker=this.marker)
+          popup=(component
+            MapLibreGLPopup map=@map marker=this.marker mapLib=@mapLib
+          )
           on=(component MapLibreGLOn eventSource=this.marker)
         )
       }}
