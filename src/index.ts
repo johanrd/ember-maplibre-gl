@@ -41,6 +41,7 @@ export type {
 
 export {
   default as MapLibreGLImage,
+  ImageNameTakenError,
   SvgLoadError,
 } from './components/maplibre-gl-image.gts';
 export type {
