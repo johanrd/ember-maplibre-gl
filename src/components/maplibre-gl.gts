@@ -237,6 +237,7 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
       // If a future MapLibre version removes them, fall through to fresh creation.
       const canReuse = reused && '_container' in reused.map;
 
+      let loadReused = false;
       if (reused && canReuse && styleUrl) {
         savedMaps.delete(styleUrl);
         this.map = reused.map;
@@ -281,10 +282,8 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
         // does not fire again for a style MapLibre has already parsed, so
         // waiting on it here would wait forever. Pending tiles keep rendering
         // after the block appears, which is what a fresh map does too.
-        onLoad();
-
-        // Force redraw
-        this.map.triggerRepaint();
+        // Done below, once the listeners and the destructor are in place.
+        loadReused = true;
       } else {
         if (reused) {
           // Internals missing — can't reuse, destroy the cached map.
@@ -382,6 +381,12 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
           this.map?.remove();
         }
       });
+
+      if (loadReused) {
+        onLoad();
+        // Force redraw
+        this.map.triggerRepaint();
+      }
     },
   );
 

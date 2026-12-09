@@ -210,6 +210,35 @@ module('Integration | Component | maplibre-gl', function (hooks) {
     );
   });
 
+  test('@mapLoaded on a reused map runs with the error listener in place', async function (assert) {
+    class ShowState {
+      @tracked show = true;
+    }
+    const state = new ShowState();
+    const listening: boolean[] = [];
+    const mapLoaded = (m: Map) => listening.push(m.listens('error'));
+
+    await render(
+      <template>
+        {{#if state.show}}
+          <MapLibreGL
+            @initOptions={{hash style=STYLE_URL center=(array 0 0) zoom=1}}
+            @reuseMaps={{true}}
+            @mapLoaded={{mapLoaded}}
+            style="height:200px;"
+          />
+        {{/if}}
+      </template>,
+    );
+
+    state.show = false;
+    await settled();
+    state.show = true;
+    await settled();
+
+    assert.deepEqual(listening, [true, true]);
+  });
+
   test('a reused map renders the block while its tiles are still loading', async function (assert) {
     // A pooled map comes back with its style already parsed, so MapLibre never
     // fires 'style.load' for it again, and isStyleLoaded() stays false while
