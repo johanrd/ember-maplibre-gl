@@ -39,13 +39,18 @@ import MapLibreGLLayer from 'ember-maplibre-gl/components/maplibre-gl-layer';
 interface MapLibreGLLayerSignature {
     Args: {
         /** The MapLibre map instance (pre-bound by parent). */
-        map: maplibregl.Map;
+        map: MaplibreMap;
         /** Source ID to render data from (pre-bound when used via `source.layer`). */
         sourceId: string;
-        /** Layer specification (type, paint, layout, filter, etc.). The `id` and `source` are optional and auto-filled. */
+        /**
+         * Layer specification (type, paint, layout, filter, etc.). The `id` and `source` are optional and auto-filled.
+         *
+         * The object is the full state: a `paint` or `layout` key, `filter`, `minzoom` or `maxzoom`
+         * that is left out on a later render goes back to its default (`maxzoom` to 24).
+         */
         options: LayerOptions;
         /** Layer ID or position to insert this layer before in the stack. */
-        before?: Parameters<maplibregl.Map['addLayer']>[1];
+        before?: Parameters<MaplibreMap['addLayer']>[1];
         /** Parent component for destroyable association (pre-bound by parent). */
         parent?: MapLibreGLSource | MapLibreGL;
     };
@@ -68,7 +73,7 @@ interface MapLibreGLLayerSignature {
 | Arg | Type | Required | Description |
 |-----|------|----------|-------------|
 | `sourceId` | `string` | Yes | Source ID to render data from (pre-bound when used via `source.layer`). |
-| `options` | [LayerOptions](#layeroptions) | Yes | Layer specification (type, paint, layout, filter, etc.). The `id` and `source` are optional and auto-filled. |
+| `options` | [LayerOptions](#layeroptions) | Yes | Layer specification (type, paint, layout, filter, etc.). The `id` and `source` are optional and auto-filled.  The object is the full state: a `paint` or `layout` key, `filter`, `minzoom` or `maxzoom` that is left out on a later render goes back to its default (`maxzoom` to 24). |
 | `before` | `string` | No | Layer ID or position to insert this layer before in the stack. |
 
 ### LayerOptions

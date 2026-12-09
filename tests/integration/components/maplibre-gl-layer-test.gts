@@ -803,4 +803,56 @@ module('Integration | Component | maplibre-gl-layer', function (hooks) {
       'dropped layout object unsets its keys',
     );
   });
+
+  test('a layer that the style already has keeps its zoom range', async function (assert) {
+    let map: Map | undefined;
+    const setMap = (m: Map) => {
+      map = m;
+    };
+    const style = {
+      version: 8 as const,
+      sources: { src: { type: 'geojson' as const, data: GEOJSON } },
+      layers: [
+        {
+          id: 'existing',
+          type: 'circle' as const,
+          source: 'src',
+          minzoom: 8,
+          maxzoom: 12,
+        },
+      ],
+    };
+    const state = new State();
+    state.layerOptions = {
+      id: 'existing',
+      type: 'circle',
+      paint: { 'circle-color': '#ff0000' },
+    };
+
+    await render(
+      <template>
+        <MapLibreGL
+          @initOptions={{hash style=style}}
+          @mapLoaded={{setMap}}
+          style="height:100px;"
+          as |m|
+        >
+          <m.layer @sourceId="src" @options={{state.layerOptions}} />
+        </MapLibreGL>
+      </template>,
+    );
+
+    assert.strictEqual(
+      map!.getPaintProperty('existing', 'circle-color'),
+      '#ff0000',
+      'paint applied to the existing layer',
+    );
+    assert.strictEqual(map!.getLayer('existing')?.minzoom, 8);
+    assert.strictEqual(map!.getLayer('existing')?.maxzoom, 12);
+
+    state.layerOptions = { id: 'existing', type: 'circle', minzoom: 3 };
+    await settled();
+
+    assert.strictEqual(map!.getLayer('existing')?.minzoom, 3, 'set when given');
+  });
 });
