@@ -74,9 +74,12 @@ interface MapLibreGLSourceSignature {
 Source specification passed to `map.addSource()` — defines the data backing a layer.
 Resolves to [SourceSpecification ↗](https://maplibre.org/maplibre-style-spec/sources/) from MapLibre, a union of GeoJSON, vector, raster,
 raster-dem, image, and video source types.
+A GeoJSON source may leave out `data` while it is not there yet (e.g. during a fetch):
+the source is added empty, and gets the data when it arrives.
 
 ```ts
-type SourceOptions = Parameters<Map['addSource']>['1']
+type SourceOptions = Exclude<AddSourceOptions, GeoJSONSourceSpecification> | (Omit<GeoJSONSourceSpecification, 'data'> & {
+    data?: GeoJSONSourceSpecification['data']
 ```
 
 <!-- /ARGS -->

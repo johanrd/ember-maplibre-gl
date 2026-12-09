@@ -23,19 +23,22 @@ import {
   isStyleLoaded,
 } from '../-private/style-revision.ts';
 
+type AddSourceOptions = Parameters<Map['addSource']>['1'];
+
 /**
  * Source specification passed to `map.addSource()` — defines the data backing a layer.
  *
  * Resolves to [SourceSpecification ↗](https://maplibre.org/maplibre-style-spec/sources/) from MapLibre, a union of GeoJSON, vector, raster,
  * raster-dem, image, and video source types.
+ *
+ * A GeoJSON source may leave out `data` while it is not there yet (e.g. during a fetch):
+ * the source is added empty, and gets the data when it arrives.
  */
-export type SourceOptions = Parameters<Map['addSource']>['1'];
-
-// What a GeoJSON source holds while its data is not there yet, e.g. during a fetch.
-const NO_FEATURES: GeoJSONSourceSpecification['data'] = {
-  type: 'FeatureCollection',
-  features: [],
-};
+export type SourceOptions =
+  | Exclude<AddSourceOptions, GeoJSONSourceSpecification>
+  | (Omit<GeoJSONSourceSpecification, 'data'> & {
+      data?: GeoJSONSourceSpecification['data'];
+    });
 
 /** Signature for {@link MapLibreGLSource}. */
 export interface MapLibreGLSourceSignature {
@@ -126,13 +129,16 @@ export default class MapLibreGLSource extends Component<MapLibreGLSourceSignatur
     if (!source) {
       this.args.map.addSource(
         this.sourceId,
-        options.type === 'geojson' && !options.data
-          ? { ...options, data: NO_FEATURES }
+        options.type === 'geojson'
+          ? {
+              ...options,
+              data: options.data ?? { type: 'FeatureCollection', features: [] },
+            }
           : options,
       );
       // Seed prev-refs so the first revalidation after creation is a no-op
       // when the consumer's @options reference is stable.
-      if ('data' in options) this.prevData = options.data;
+      this.prevData = 'data' in options ? options.data : undefined;
       if ('coordinates' in options) this.prevCoordinates = options.coordinates;
       if ('url' in options) this.prevUrl = options.url;
       if ('tiles' in options) this.prevTiles = options.tiles;
@@ -143,24 +149,24 @@ export default class MapLibreGLSource extends Component<MapLibreGLSourceSignatur
       'setData' in source &&
       typeof source.setData === 'function' &&
       'data' in options &&
+      options.data &&
       options.data !== this.prevData
     ) {
-      const data = options.data || NO_FEATURES;
       if (
-        typeof data === 'object' &&
-        'type' in data &&
-        data.type !== 'Feature' &&
-        data.type !== 'FeatureCollection'
+        typeof options.data === 'object' &&
+        'type' in options.data &&
+        options.data.type !== 'Feature' &&
+        options.data.type !== 'FeatureCollection'
       ) {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- duck-typed: verified via 'in' + typeof
         source.setData({
           type: 'Feature',
           properties: {},
-          geometry: data,
+          geometry: options.data,
         });
       } else {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-call -- duck-typed: verified via 'in' + typeof
-        source.setData(data);
+        source.setData(options.data);
       }
       this.prevData = options.data;
     }
