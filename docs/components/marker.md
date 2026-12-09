@@ -3,6 +3,8 @@
 <!-- DESCRIPTION -->
 Places a marker on the map at a given position. The block content becomes the
 marker's DOM element, so you can render any Ember template inside it.
+Without a block, MapLibre's default pin is shown (`color` and `scale` in
+`@initOptions` apply to it).
 <!-- /DESCRIPTION -->
 
 <!-- EXAMPLE -->
@@ -39,7 +41,7 @@ import MapLibreGLMarker from 'ember-maplibre-gl/components/maplibre-gl-marker';
 interface MapLibreGLMarkerSignature {
     Args: {
         /** The MapLibre map instance (pre-bound by parent). */
-        map: maplibregl.Map;
+        map: MaplibreMap;
         /** Geographic position of the marker. Reactively updates when changed. */
         lngLat: LngLatLike;
         /** Marker configuration passed once at construction (draggable, color, anchor, etc.). */

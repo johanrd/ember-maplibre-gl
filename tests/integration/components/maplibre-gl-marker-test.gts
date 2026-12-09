@@ -270,4 +270,34 @@ module('Integration | Component | maplibre-gl-marker', function (hooks) {
       'marker DOM element created',
     );
   });
+
+  test('without a block it shows the default pin, with a block only the block', async function (assert) {
+    await render(
+      <template>
+        <MapLibreGL
+          @initOptions={{hash style=STYLE}}
+          style="height:200px;"
+          as |map|
+        >
+          <map.marker
+            @lngLat={{array 10 59}}
+            @initOptions={{hash color="#ff0000" className="pin"}}
+          />
+          <map.marker
+            @lngLat={{array 11 59}}
+            @initOptions={{hash className="custom"}}
+          >
+            <span data-test-custom>here</span>
+          </map.marker>
+        </MapLibreGL>
+      </template>,
+    );
+
+    assert.dom('.pin svg').exists('default pin drawn');
+    assert
+      .dom('.pin svg [fill="#ff0000"]')
+      .exists('@initOptions color applies to it');
+    assert.dom('.custom [data-test-custom]').hasText('here');
+    assert.dom('.custom svg').doesNotExist('no default pin next to a block');
+  });
 });

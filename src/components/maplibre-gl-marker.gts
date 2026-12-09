@@ -47,6 +47,8 @@ export interface MapLibreGLMarkerSignature {
 /**
  * Places a marker on the map at a given position. The block content becomes the
  * marker's DOM element, so you can render any Ember template inside it.
+ * Without a block, MapLibre's default pin is shown (`color` and `scale` in
+ * `@initOptions` apply to it).
  *
  * @access `<MapLibreGL>` as `map.marker`
  * @example
@@ -80,10 +82,6 @@ export default class MapLibreGLMarker extends Component<MapLibreGLMarkerSignatur
       args.lngLat,
     );
 
-    this.marker = new Marker(this.markerOptions)
-      .setLngLat(args.lngLat)
-      .addTo(args.map);
-
     if (args.parent) associateDestroyableChild(args.parent, this);
     registerDestructor(this, () => {
       try {
@@ -94,13 +92,17 @@ export default class MapLibreGLMarker extends Component<MapLibreGLMarkerSignatur
     });
   }
 
+  // Created from the template, where (has-block) is known: MapLibre draws its
+  // default pin only when it gets no element.
   /** @internal */
-  get markerOptions(): MarkerOptions {
-    return {
-      ...this.args.initOptions,
-      element: this.domContent,
-    };
-  }
+  createMarker = (hasBlock: boolean) => {
+    if (this.marker) return;
+    const options: MarkerOptions = { ...this.args.initOptions };
+    if (hasBlock) options.element = this.domContent;
+    this.marker = new Marker(options)
+      .setLngLat(this.args.lngLat)
+      .addTo(this.args.map);
+  };
 
   private _prevLngLat?: LngLatLike;
 
@@ -117,6 +119,7 @@ export default class MapLibreGLMarker extends Component<MapLibreGLMarkerSignatur
   };
 
   <template>
+    {{this.createMarker (has-block)}}
     {{this.updateMarker @lngLat}}
     {{#in-element this.domContent}}
       {{yield
