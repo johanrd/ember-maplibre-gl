@@ -231,6 +231,13 @@ export default class MapLibreGLImage extends Component<MapLibreGLImageSignature>
       return;
     }
 
+    // Not this component's image (the style's sprite has it, or the app added it):
+    // adding fails, and removing it later would take it from whoever owns it.
+    if (this.args.map.hasImage(name)) {
+      this.onError(new Error(`An image named "${name}" already exists.`));
+      return;
+    }
+
     this.args.map.addImage(name, image!, options);
 
     this._lastName = name;

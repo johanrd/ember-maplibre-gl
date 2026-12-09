@@ -154,6 +154,53 @@ module('Integration | Component | maplibre-gl-image', function (hooks) {
     assert.true(map!.hasImage('shared-name'), 'the image stays');
   });
 
+  test('a name that is already taken calls onError and leaves that image alone', async function (assert) {
+    const errors: string[] = [];
+    let map: Map | undefined;
+    const setMap = (m: Map) => {
+      map = m;
+      m.on('error', (e) => errors.push(e.error.message));
+      // Stands in for an image with the same name from the style's sprite.
+      m.addImage('taken', { width: 1, height: 1, data: new Uint8Array(4) });
+    };
+    const state = new State();
+    const onLoad = sinon.spy();
+    const onError = sinon.spy();
+
+    await render(
+      <template>
+        <MapLibreGL
+          @initOptions={{hash style=STYLE}}
+          @mapLoaded={{setMap}}
+          style="height:100px;"
+          as |m|
+        >
+          {{#if state.show}}
+            <m.image
+              @name="taken"
+              @url={{PNG_DATA_URL}}
+              @onLoad={{onLoad}}
+              @onError={{onError}}
+            />
+          {{/if}}
+        </MapLibreGL>
+      </template>,
+    );
+
+    assert.true(onError.calledOnce, 'onError called');
+    assert.strictEqual(
+      (onError.firstCall.args[0] as Error).message,
+      'An image named "taken" already exists.',
+    );
+    assert.true(onLoad.notCalled, 'onLoad not called');
+    assert.deepEqual(errors, [], 'no map error events');
+
+    state.show = false;
+    await settled();
+
+    assert.true(map!.hasImage('taken'), 'the image stays');
+  });
+
   test('it discards stale loads when url changes mid-flight', async function (assert) {
     let loadImageStub: sinon.SinonStub | undefined;
     let addImageStub: sinon.SinonStub | undefined;
