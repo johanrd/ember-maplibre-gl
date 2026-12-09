@@ -1,5 +1,34 @@
 # Changelog
 
+## Release (2026-12-09)
+
+* ember-maplibre-gl 0.10.0 (minor)
+
+#### :rocket: Enhancement
+* `ember-maplibre-gl`
+  * [#71](https://github.com/johanrd/ember-maplibre-gl/pull/71) Support Mapbox GL JS through @mapLib ([@johanrd](https://github.com/johanrd))
+  * [#66](https://github.com/johanrd/ember-maplibre-gl/pull/66) Add @defaultPin to show MapLibre's default pin for a marker ([@johanrd](https://github.com/johanrd))
+
+#### :bug: Bug Fix
+* `ember-maplibre-gl`
+  * [#75](https://github.com/johanrd/ember-maplibre-gl/pull/75) Keep a source that a same-id component took over ([@johanrd](https://github.com/johanrd))
+  * [#63](https://github.com/johanrd/ember-maplibre-gl/pull/63) Remove a source that a sibling map.layer uses; update image source url ([@johanrd](https://github.com/johanrd))
+  * [#65](https://github.com/johanrd/ember-maplibre-gl/pull/65) Add a GeoJSON source empty while its data is missing ([@johanrd](https://github.com/johanrd))
+  * [#67](https://github.com/johanrd/ember-maplibre-gl/pull/67) Make control.on listen to the new control after @control changes ([@johanrd](https://github.com/johanrd))
+  * [#68](https://github.com/johanrd/ember-maplibre-gl/pull/68) Show the error block only when the map's style fails to load ([@johanrd](https://github.com/johanrd))
+  * [#64](https://github.com/johanrd/ember-maplibre-gl/pull/64) Reset a layer's paint, layout, filter and zoom range when dropped from @options ([@johanrd](https://github.com/johanrd))
+  * [#70](https://github.com/johanrd/ember-maplibre-gl/pull/70) Call @mapLoaded on a reused map after its listeners and destructor are registered ([@johanrd](https://github.com/johanrd))
+  * [#69](https://github.com/johanrd/ember-maplibre-gl/pull/69) Don't claim or remove an image whose name is already taken ([@johanrd](https://github.com/johanrd))
+
+#### :house: Internal
+* `ember-maplibre-gl`
+  * [#76](https://github.com/johanrd/ember-maplibre-gl/pull/76) Trim comments that restate the code; document the image name limit after setStyle() ([@johanrd](https://github.com/johanrd))
+  * [#74](https://github.com/johanrd/ember-maplibre-gl/pull/74) Docs: what stays on a reused map, when a map is not kept, and when @mapLoaded runs ([@johanrd](https://github.com/johanrd))
+  * [#72](https://github.com/johanrd/ember-maplibre-gl/pull/72) Docs: say what a reused map takes from @initOptions ([@johanrd](https://github.com/johanrd))
+
+#### Committers: 1
+- Johan Røed ([@johanrd](https://github.com/johanrd))
+
 ## Release (2026-11-13)
 
 * ember-maplibre-gl 0.9.0 (minor)
