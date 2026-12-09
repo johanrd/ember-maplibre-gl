@@ -42,6 +42,9 @@ interface MapLibreGLSignature {
          * MapLibre map options (style, center, zoom, etc.). Passed once at construction; later changes are ignored.
          * The `container` property is managed internally and should be omitted.
          *
+         * To change the style later, call `map.setStyle()` on the instance. The sources, layers and
+         * images declared in the block are added again when the new style has loaded.
+         *
          * @see https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/MapOptions/
          */
         initOptions: MapInitOptions;
@@ -51,6 +54,9 @@ interface MapLibreGLSignature {
          * Cache the WebGL map instance on teardown and reuse it on remount.
          * Avoids expensive context creation on repeated route transitions.
          * Only works when `initOptions.style` is a URL string.
+         *
+         * A reused map takes `center` and `zoom` from `initOptions`. The other options are
+         * not applied again.
          */
         reuseMaps?: boolean;
         /** Override the map constructor (e.g. for testing or mapbox-gl compatibility). */
@@ -97,9 +103,9 @@ interface MapLibreGLSignature {
 
 | Arg | Type | Required | Description |
 |-----|------|----------|-------------|
-| `initOptions` | [MapInitOptions](#mapinitoptions) | Yes | MapLibre map options (style, center, zoom, etc.). Passed once at construction; later changes are ignored. The `container` property is managed internally and should be omitted. |
+| `initOptions` | [MapInitOptions](#mapinitoptions) | Yes | MapLibre map options (style, center, zoom, etc.). Passed once at construction; later changes are ignored. The `container` property is managed internally and should be omitted.  To change the style later, call `map.setStyle()` on the instance. The sources, layers and images declared in the block are added again when the new style has loaded. |
 | `mapLoaded` | `Function` | No | Called once the map's style and tiles have loaded. Receives the map instance. |
-| `reuseMaps` | `boolean` | No | Cache the WebGL map instance on teardown and reuse it on remount. Avoids expensive context creation on repeated route transitions. Only works when `initOptions.style` is a URL string. |
+| `reuseMaps` | `boolean` | No | Cache the WebGL map instance on teardown and reuse it on remount. Avoids expensive context creation on repeated route transitions. Only works when `initOptions.style` is a URL string.  A reused map takes `center` and `zoom` from `initOptions`. The other options are not applied again. |
 | `mapLib` | `MapConstructor` | No | Override the map constructor (e.g. for testing or mapbox-gl compatibility). |
 
 ### MapInitOptions

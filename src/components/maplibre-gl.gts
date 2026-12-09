@@ -76,6 +76,9 @@ export interface MapLibreGLSignature {
      * Cache the WebGL map instance on teardown and reuse it on remount.
      * Avoids expensive context creation on repeated route transitions.
      * Only works when `initOptions.style` is a URL string.
+     *
+     * A reused map takes `center` and `zoom` from `initOptions`. The other options are
+     * not applied again.
      */
     reuseMaps?: boolean;
 
