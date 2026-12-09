@@ -110,7 +110,10 @@ const MapLibreGLOn =
   // see https://discord.com/channels/480462759797063690/483601670685720591/1182683243959570493
   // https://github.com/emberjs/ember.js/issues/20589
   <template>
-    {{mapOn @event @action @eventSource @layerId}}
+    {{! No source: a control without events, yielded by map.control. }}
+    {{#if @eventSource}}
+      {{mapOn @event @action @eventSource @layerId}}
+    {{/if}}
   </template> satisfies TOC<Args>;
 
 export default MapLibreGLOn;

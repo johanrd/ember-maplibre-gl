@@ -158,5 +158,12 @@ module('Integration | Component | maplibre-gl-control', function (hooks) {
     second.fire();
     assert.verifySteps(['ping'], 'listens on the new control');
     assert.strictEqual(first.listeners.size, 0, 'and no longer on the old');
+
+    // A control without events: the listener goes, and the render does not throw.
+    state.control = new NavigationControl() as unknown as EventedControl;
+    await settled();
+
+    assert.strictEqual(second.listeners.size, 0, 'listener removed');
+    assert.dom('.maplibregl-ctrl-zoom-in').exists('the new control is added');
   });
 });
