@@ -166,11 +166,19 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
 
       // From the first load on: a first style that fails is the load waiter's.
       let stopWaitingForStyles = () => {};
+      let poolable = true;
       const onLoad = () => {
         if (this.map) stopWaitingForStyles = waitForStyleChanges(this.map);
         this.mapLoaded = true;
-        this.args.mapLoaded?.(this.map as MaplibreMap);
-        endWait();
+        try {
+          this.args.mapLoaded?.(this.map as MaplibreMap);
+        } catch (error) {
+          // The callback may have left the map half set up: don't pool it.
+          poolable = false;
+          throw error;
+        } finally {
+          endWait();
+        }
       };
 
       const onError = (event: MapErrorEvent) => {
@@ -243,6 +251,7 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
       // If a future MapLibre version removes them, fall through to fresh creation.
       const canReuse = reused && '_container' in reused.map;
 
+      let loadReused = false;
       if (reused && canReuse && styleUrl) {
         savedMaps.delete(styleUrl);
         this.map = reused.map;
@@ -287,10 +296,8 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
         // does not fire again for a style MapLibre has already parsed, so
         // waiting on it here would wait forever. Pending tiles keep rendering
         // after the block appears, which is what a fresh map does too.
-        onLoad();
-
-        // Force redraw
-        this.map.triggerRepaint();
+        // Done below, once the listeners and the destructor are in place.
+        loadReused = true;
       } else {
         if (reused) {
           // Internals missing — can't reuse, destroy the cached map.
@@ -339,6 +346,7 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
           this.args.reuseMaps &&
           this.map &&
           styleUrl &&
+          poolable &&
           !styleChanged &&
           !this.map._diffStyleRequest
         ) {
@@ -372,7 +380,7 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
           // fitBounds(…, {duration}) keeps rendering frames after pooling, and
           // a parent CSS layout transition keeps the ResizeObserver firing on
           // the orphan container (each tick reallocates the canvas backing store).
-          // The reuse path at lines 222-225 reconnects the observer on remount.
+          // Step 3 of the reuse path reconnects the observer on remount.
           try {
             this.map.stop();
           } catch {
@@ -388,6 +396,12 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
           this.map?.remove();
         }
       });
+
+      if (loadReused) {
+        onLoad();
+        // Force redraw
+        this.map.triggerRepaint();
+      }
     },
   );
 
