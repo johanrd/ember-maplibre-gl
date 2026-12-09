@@ -1,6 +1,12 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
-import { render, rerender, settled, waitUntil } from '@ember/test-helpers';
+import {
+  render,
+  rerender,
+  settled,
+  setupOnerror,
+  waitUntil,
+} from '@ember/test-helpers';
 import { getPendingWaiterState } from '@ember/test-waiters';
 import { tracked } from '@glimmer/tracking';
 import { hash, array } from '@ember/helper';
@@ -216,7 +222,11 @@ module('Integration | Component | maplibre-gl', function (hooks) {
     }
     const state = new ShowState();
     const listening: boolean[] = [];
-    const mapLoaded = (m: Map) => listening.push(m.listens('error'));
+    const maps: Map[] = [];
+    const mapLoaded = (m: Map) => {
+      maps.push(m);
+      listening.push(m.listens('error'));
+    };
 
     await render(
       <template>
@@ -236,7 +246,50 @@ module('Integration | Component | maplibre-gl', function (hooks) {
     state.show = true;
     await settled();
 
+    assert.strictEqual(maps[1], maps[0], 'the second mount reused the map');
     assert.deepEqual(listening, [true, true]);
+  });
+
+  test('a reused map whose @mapLoaded throws is removed, not pooled again', async function (assert) {
+    class ShowState {
+      @tracked show = true;
+    }
+    const state = new ShowState();
+    const maps: Map[] = [];
+    const mapLoaded = (m: Map) => {
+      maps.push(m);
+      if (maps.length === 2) throw new Error('mapLoaded failed');
+    };
+    setupOnerror(() => {});
+
+    await render(
+      <template>
+        {{#if state.show}}
+          <MapLibreGL
+            @initOptions={{hash style=STYLE_URL center=(array 0 0) zoom=1}}
+            @reuseMaps={{true}}
+            @mapLoaded={{mapLoaded}}
+            style="height:200px;"
+          />
+        {{/if}}
+      </template>,
+    );
+
+    state.show = false;
+    await settled();
+
+    const remove = sinon.spy(maps[0]!, 'remove');
+    state.show = true;
+    await settled().catch(() => {});
+    assert.strictEqual(maps[1], maps[0], 'the second mount reused the map');
+
+    state.show = false;
+    await settled().catch(() => {});
+    assert.true(remove.calledOnce, 'the map is removed on teardown');
+
+    state.show = true;
+    await settled();
+    assert.notStrictEqual(maps[2], maps[0], 'the third mount gets a new map');
   });
 
   test('a reused map renders the block while its tiles are still loading', async function (assert) {

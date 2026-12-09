@@ -163,8 +163,11 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
       const onLoad = () => {
         if (this.map) stopWaitingForStyles = waitForStyleChanges(this.map);
         this.mapLoaded = true;
-        this.args.mapLoaded?.(this.map as MaplibreMap);
-        endWait();
+        try {
+          this.args.mapLoaded?.(this.map as MaplibreMap);
+        } finally {
+          endWait();
+        }
       };
 
       const onError = (event: MapErrorEvent) => {
@@ -238,6 +241,7 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
       const canReuse = reused && '_container' in reused.map;
 
       let loadReused = false;
+      let poolable = true;
       if (reused && canReuse && styleUrl) {
         savedMaps.delete(styleUrl);
         this.map = reused.map;
@@ -332,6 +336,7 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
           this.args.reuseMaps &&
           this.map &&
           styleUrl &&
+          poolable &&
           !styleChanged &&
           !this.map._diffStyleRequest
         ) {
@@ -365,7 +370,7 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
           // fitBounds(…, {duration}) keeps rendering frames after pooling, and
           // a parent CSS layout transition keeps the ResizeObserver firing on
           // the orphan container (each tick reallocates the canvas backing store).
-          // The reuse path at lines 222-225 reconnects the observer on remount.
+          // Step 3 of the reuse path reconnects the observer on remount.
           try {
             this.map.stop();
           } catch {
@@ -383,7 +388,13 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
       });
 
       if (loadReused) {
-        onLoad();
+        try {
+          onLoad();
+        } catch (error) {
+          // @mapLoaded failed on what an earlier mount left on this map: don't pool it again.
+          poolable = false;
+          throw error;
+        }
         // Force redraw
         this.map.triggerRepaint();
       }
