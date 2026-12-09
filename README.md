@@ -88,6 +88,7 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 
 - Tested with Mapbox GL JS v1 (1.13). Later versions need an access token and are not covered by the tests.
 - The component types are MapLibre's, so Mapbox-only options and controls may need a cast.
+- An image source's `url` changed before its first image has loaded is ignored by Mapbox GL JS v1.
 - Change the style with `map.setStyle(style, { diff: false })`. Mapbox GL JS v1 fires no `style.load` for a diffed `setStyle()`, so the components do not add their sources, layers and images again, and `@reuseMaps` pools the map under its first style.
 - `maplibre-gl` stays a peer dependency.
 

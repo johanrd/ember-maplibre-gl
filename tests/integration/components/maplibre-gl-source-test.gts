@@ -807,6 +807,97 @@ module('Integration | Component | maplibre-gl-source', function (hooks) {
     assert.deepEqual(errors, [], 'no map error events');
   });
 
+  test('replacing a source that a sibling map.layer uses by one with the same id keeps the source', async function (assert) {
+    let map: Map | undefined;
+    const setMap = (m: Map) => {
+      map = m;
+    };
+
+    class Swap {
+      @tracked swap = false;
+    }
+    const state = new Swap();
+
+    await render(
+      <template>
+        <MapLibreGL
+          @initOptions={{hash style=STYLE}}
+          @mapLoaded={{setMap}}
+          style="height:100px;"
+          as |m|
+        >
+          {{#if state.swap}}
+            <m.source
+              @sourceId="swapped"
+              @options={{hash type="geojson" data=EMPTY}}
+            />
+          {{else}}
+            <m.source
+              @sourceId="swapped"
+              @options={{hash type="geojson" data=EMPTY}}
+            />
+            <m.layer
+              @sourceId="swapped"
+              @options={{hash id="swapped-layer" type="circle"}}
+            />
+          {{/if}}
+        </MapLibreGL>
+      </template>,
+    );
+
+    state.swap = true;
+    await settled();
+
+    assert.notOk(map!.getLayer('swapped-layer'), 'the old layer is gone');
+    assert.ok(map!.getSource('swapped'), 'the new component keeps the source');
+  });
+
+  test('replacing a source by one with the same id and no layers keeps the source', async function (assert) {
+    let map: Map | undefined;
+    const setMap = (m: Map) => {
+      map = m;
+    };
+
+    class Swap {
+      @tracked swap = false;
+      @tracked show = true;
+    }
+    const state = new Swap();
+
+    await render(
+      <template>
+        <MapLibreGL
+          @initOptions={{hash style=STYLE}}
+          @mapLoaded={{setMap}}
+          style="height:100px;"
+          as |m|
+        >
+          {{#if state.show}}
+            {{#if state.swap}}
+              <m.source
+                @sourceId="lone"
+                @options={{hash type="geojson" data=EMPTY}}
+              />
+            {{else}}
+              <m.source
+                @sourceId="lone"
+                @options={{hash type="geojson" data=EMPTY}}
+              />
+            {{/if}}
+          {{/if}}
+        </MapLibreGL>
+      </template>,
+    );
+
+    state.swap = true;
+    await settled();
+    assert.ok(map!.getSource('lone'), 'the new component keeps the source');
+
+    state.show = false;
+    await settled();
+    assert.notOk(map!.getSource('lone'), 'and removes it when it goes');
+  });
+
   test('it leaves a source and layers that the style defines', async function (assert) {
     let map: Map | undefined;
     const setMap = (m: Map) => {
