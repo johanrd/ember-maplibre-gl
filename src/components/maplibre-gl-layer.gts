@@ -158,7 +158,7 @@ export default class MapLibreGLLayer extends Component<MapLibreGLLayerSignature>
       return;
     }
 
-    // A key that is gone from the new object goes back to its default: set it to undefined.
+    // MapLibre resets a property given undefined, so a dropped key goes back to its default.
     if (options.layout !== this.prevLayout) {
       const prev = this.prevLayout;
       const next = options.layout;

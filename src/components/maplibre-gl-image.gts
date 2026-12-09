@@ -31,7 +31,7 @@ export interface MapLibreGLImageSignature {
     map: MaplibreMap;
     /** URL of the image to load. Supports PNG, JPEG, and SVG formats. */
     url?: Parameters<MaplibreMap['loadImage']>['0'];
-    /** Name to register the image under. Use this name in symbol layer `icon-image`. Must not be a name in the style's sprite or of another `<map.image>`. */
+    /** Name to register the image under. Use this name in symbol layer `icon-image`. Must not be a name in the style's sprite or of another `<map.image>`, also not in a style that `setStyle()` loads later: such an image can be taken as this component's and removed with it. */
     name: Parameters<MaplibreMap['addImage']>['0'];
     /** Image options (pixelRatio, sdf) passed to `map.addImage`. */
     options?: ImageOptions;
@@ -182,8 +182,8 @@ export default class MapLibreGLImage extends Component<MapLibreGLImageSignature>
     // A newer load replaces any in-flight one, whose result _onImage discards.
     this._endLoadWait?.();
 
-    // If the component already has added an image to the map, remove it. While the
-    // style is unloaded (a lost WebGL context) it cannot be, and stays this component's.
+    // While the style is unloaded (a lost WebGL context, or a new style loading) the
+    // image cannot be removed, and stays this component's.
     if (isStyleLoaded(map)) {
       if (this._lastName && map.hasImage(this._lastName)) {
         map.removeImage(this._lastName);
@@ -269,7 +269,7 @@ export default class MapLibreGLImage extends Component<MapLibreGLImageSignature>
       return;
     }
 
-    // A newer load has started since this one did, or is about to: the arguments changed.
+    // Stale: a newer load started, or the arguments changed and one will.
     if (
       load !== this._load ||
       this.args.url !== url ||
@@ -286,7 +286,7 @@ export default class MapLibreGLImage extends Component<MapLibreGLImageSignature>
       return;
     }
 
-    // Still there from before a lost WebGL context: this component's own.
+    // Still there from before the style was unloaded: taken as this component's own.
     if (this._lastName && map.hasImage(this._lastName)) {
       map.removeImage(this._lastName);
     }
