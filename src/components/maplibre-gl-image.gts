@@ -31,7 +31,7 @@ export interface MapLibreGLImageSignature {
     map: MaplibreMap;
     /** URL of the image to load. Supports PNG, JPEG, and SVG formats. */
     url?: Parameters<MaplibreMap['loadImage']>['0'];
-    /** Name to register the image under. Use this name in symbol layer `icon-image`. */
+    /** Name to register the image under. Use this name in symbol layer `icon-image`. Must not be a name in the style's sprite or of another `<map.image>`. */
     name: Parameters<MaplibreMap['addImage']>['0'];
     /** Image options (pixelRatio, sdf) passed to `map.addImage`. */
     options?: ImageOptions;
@@ -41,7 +41,10 @@ export interface MapLibreGLImageSignature {
     height?: HTMLImageElement['height'];
     /** Called when the image has been loaded and added to the map. */
     onLoad?: () => void;
-    /** Called if the image fails to load. */
+    /**
+     * Called if the image fails to load, or with an {@link ImageNameTakenError} if `@name`
+     * is already taken on the map. `@onLoad` is not called then.
+     */
     onError?: (err: unknown) => void;
     /** Parent component for destroyable association (pre-bound by parent). */
     parent?: MapLibreGL;
@@ -53,6 +56,16 @@ function noop() {}
 // Holds settled() open while an image loads, so it is on the map once
 // `await render()` returns.
 const imageWaiter = buildWaiter('ember-maplibre-gl:image-load');
+
+/**
+ * Passed to `@onError` when `@name` is already an image on the map that this component
+ * did not add: one from the style's sprite, from the app, or from another `<map.image>`.
+ */
+export class ImageNameTakenError extends Error {
+  constructor(name: string) {
+    super(`An image named "${name}" already exists.`);
+  }
+}
 
 /** Error thrown when an SVG image fails to load. Contains the original load event. */
 export class SvgLoadError extends Error {
@@ -86,6 +99,7 @@ export default class MapLibreGLImage extends Component<MapLibreGLImageSignature>
   private _lastLoadHeight?: typeof this.args.height;
   private _lastLoadOptions?: typeof this.args.options;
   private _endLoadWait?: () => void;
+  private _load = 0;
 
   /** @internal */
   get onError() {
@@ -165,11 +179,16 @@ export default class MapLibreGLImage extends Component<MapLibreGLImageSignature>
     // A newer load replaces any in-flight one, whose result _onImage discards.
     this._endLoadWait?.();
 
-    // If the component already has added an image to the map, remove it
-    if (this._lastName && isStyleLoaded(map) && map.hasImage(this._lastName)) {
-      map.removeImage(this._lastName);
+    // If the component already has added an image to the map, remove it. While the
+    // style is unloaded (a lost WebGL context) it cannot be, and stays this component's.
+    if (isStyleLoaded(map)) {
+      if (this._lastName && map.hasImage(this._lastName)) {
+        map.removeImage(this._lastName);
+      }
+      this._lastName = undefined;
     }
-    this._lastName = undefined;
+
+    const load = ++this._load;
 
     if (!url) {
       return;
@@ -195,15 +214,17 @@ export default class MapLibreGLImage extends Component<MapLibreGLImageSignature>
       });
       void loaded
         .then(
-          () => this._onImage(url, name, options, image),
-          (event: Event | string) => this._onSvgErr(url, event),
+          () => this._onImage(load, name, options, image),
+          (event: Event | string) => {
+            throw new SvgLoadError('Failed to load svg', event);
+          },
         )
         .catch((error) => this.onError(error))
         .finally(endWait);
     } else {
       this.args.map
         .loadImage(url)
-        .then(({ data }) => this._onImage(url, name, options, data))
+        .then(({ data }) => this._onImage(load, name, options, data))
         .catch((error) => this.onError(error))
         .finally(endWait);
     }
@@ -211,7 +232,7 @@ export default class MapLibreGLImage extends Component<MapLibreGLImageSignature>
 
   /** @internal */
   _onImage = (
-    url: MapLibreGLImageSignature['Args']['url'],
+    load: number,
     name: MapLibreGLImageSignature['Args']['name'],
     options?: MapLibreGLImageSignature['Args']['options'],
     image?: Parameters<MaplibreMap['addImage']>[1],
@@ -220,34 +241,41 @@ export default class MapLibreGLImage extends Component<MapLibreGLImageSignature>
       return;
     }
 
-    if (this.args.url !== url || this.args.name !== name) {
-      // url or name has changed since we started loading
-      return;
-    }
+    // A newer load has started since this one did.
+    if (load !== this._load) return;
 
-    if (!isStyleLoaded(this.args.map)) {
+    const { map } = this.args;
+
+    if (!isStyleLoaded(map)) {
       // Loaded while a new style loads: load again after its 'style.load'.
       this._lastLoadUrl = undefined;
       return;
     }
 
-    // Not this component's image (the style's sprite has it, or the app added it):
-    // adding fails, and removing it later would take it from whoever owns it.
-    if (this.args.map.hasImage(name)) {
-      this.onError(new Error(`An image named "${name}" already exists.`));
-      return;
+    // Still there from before a lost WebGL context: this component's own.
+    if (this._lastName && map.hasImage(this._lastName)) {
+      map.removeImage(this._lastName);
+    }
+    this._lastName = undefined;
+
+    // Not this component's image: adding fails, and removing it later would take it
+    // from whoever owns it.
+    if (map.hasImage(name)) {
+      // Try again when a later style may no longer have it.
+      this._lastLoadUrl = undefined;
+      if (!this.args.onError) {
+        console.warn(
+          `ember-maplibre-gl: image "${name}" is not added, because the map already has an image with that name.`,
+        );
+      }
+      throw new ImageNameTakenError(name);
     }
 
-    this.args.map.addImage(name, image!, options);
+    map.addImage(name, image!, options);
 
     this._lastName = name;
 
     this.onLoad();
-  };
-
-  /** @internal */
-  _onSvgErr = (_url: string, event: Event | string) => {
-    this.onError(new SvgLoadError('Failed to load svg', event));
   };
 
   <template>{{this.loadImage @url @name @options @width @height}}</template>

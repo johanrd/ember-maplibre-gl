@@ -35,11 +35,11 @@ import MapLibreGLImage from 'ember-maplibre-gl/components/maplibre-gl-image';
 interface MapLibreGLImageSignature {
     Args: {
         /** The MapLibre map instance (pre-bound by parent). */
-        map: maplibregl.Map;
+        map: MaplibreMap;
         /** URL of the image to load. Supports PNG, JPEG, and SVG formats. */
-        url?: Parameters<maplibregl.Map['loadImage']>['0'];
-        /** Name to register the image under. Use this name in symbol layer `icon-image`. */
-        name: Parameters<maplibregl.Map['addImage']>['0'];
+        url?: Parameters<MaplibreMap['loadImage']>['0'];
+        /** Name to register the image under. Use this name in symbol layer `icon-image`. Must not be a name in the style's sprite or of another `<map.image>`. */
+        name: Parameters<MaplibreMap['addImage']>['0'];
         /** Image options (pixelRatio, sdf) passed to `map.addImage`. */
         options?: ImageOptions;
         /** Explicit width for SVG images (ignored for raster formats). */
@@ -48,7 +48,10 @@ interface MapLibreGLImageSignature {
         height?: HTMLImageElement['height'];
         /** Called when the image has been loaded and added to the map. */
         onLoad?: () => void;
-        /** Called if the image fails to load. */
+        /**
+         * Called if the image fails to load, or with an {@link ImageNameTakenError} if `@name`
+         * is already taken on the map. `@onLoad` is not called then.
+         */
         onError?: (err: unknown) => void;
         /** Parent component for destroyable association (pre-bound by parent). */
         parent?: MapLibreGL;
@@ -63,12 +66,12 @@ interface MapLibreGLImageSignature {
 | Arg | Type | Required | Description |
 |-----|------|----------|-------------|
 | `url` | `string` | No | URL of the image to load. Supports PNG, JPEG, and SVG formats. |
-| `name` | `string` | Yes | Name to register the image under. Use this name in symbol layer `icon-image`. |
+| `name` | `string` | Yes | Name to register the image under. Use this name in symbol layer `icon-image`. Must not be a name in the style's sprite or of another `<map.image>`. |
 | `options` | [ImageOptions](#imageoptions) | No | Image options (pixelRatio, sdf) passed to `map.addImage`. |
 | `width` | `number` | No | Explicit width for SVG images (ignored for raster formats). |
 | `height` | `number` | No | Explicit height for SVG images (ignored for raster formats). |
 | `onLoad` | `Function` | No | Called when the image has been loaded and added to the map. |
-| `onError` | `Function` | No | Called if the image fails to load. |
+| `onError` | `Function` | No | Called if the image fails to load, or with an {@link ImageNameTakenError} if `@name` is already taken on the map. `@onLoad` is not called then. |
 
 ### ImageOptions
 
@@ -76,7 +79,7 @@ Options passed to MapLibre's [map.addImage ↗](https://maplibre.org/maplibre-gl
 Supports `pixelRatio` (for HiDPI images) and `sdf` (to enable runtime recoloring).
 
 ```ts
-type ImageOptions = Parameters<maplibregl.Map['addImage']>['2']
+type ImageOptions = Parameters<MaplibreMap['addImage']>['2']
 ```
 
 <!-- /ARGS -->

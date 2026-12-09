@@ -4,6 +4,7 @@ import { render, settled, waitUntil } from '@ember/test-helpers';
 import { tracked } from '@glimmer/tracking';
 import { hash } from '@ember/helper';
 import MapLibreGL from 'ember-maplibre-gl/components/maplibre-gl';
+import { ImageNameTakenError } from 'ember-maplibre-gl/components/maplibre-gl-image';
 import type { Map } from 'maplibre-gl';
 import sinon from 'sinon';
 
@@ -188,17 +189,110 @@ module('Integration | Component | maplibre-gl-image', function (hooks) {
     );
 
     assert.true(onError.calledOnce, 'onError called');
-    assert.strictEqual(
-      (onError.firstCall.args[0] as Error).message,
-      'An image named "taken" already exists.',
-    );
+    assert.true(onError.firstCall.args[0] instanceof ImageNameTakenError);
     assert.true(onLoad.notCalled, 'onLoad not called');
     assert.deepEqual(errors, [], 'no map error events');
+
+    // The name is free in the next style: the component adds its image then.
+    map!.removeImage('taken');
+    map!.setStyle(
+      { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background' }] },
+      { diff: false },
+    );
+    await settled();
+
+    assert.true(onLoad.calledOnce, 'onLoad called after the style change');
+    assert.true(map!.hasImage('taken'), 'the image is added');
+
+    state.show = false;
+    await settled();
+
+    assert.false(map!.hasImage('taken'), 'and removed with the component');
+  });
+
+  test('it leaves a taken name alone on destroy', async function (assert) {
+    let map: Map | undefined;
+    const setMap = (m: Map) => {
+      map = m;
+      m.addImage('taken', { width: 1, height: 1, data: new Uint8Array(4) });
+    };
+    const state = new State();
+    const onError = sinon.spy();
+
+    await render(
+      <template>
+        <MapLibreGL
+          @initOptions={{hash style=STYLE}}
+          @mapLoaded={{setMap}}
+          style="height:100px;"
+          as |m|
+        >
+          {{#if state.show}}
+            <m.image @name="taken" @url={{PNG_DATA_URL}} @onError={{onError}} />
+          {{/if}}
+        </MapLibreGL>
+      </template>,
+    );
 
     state.show = false;
     await settled();
 
     assert.true(map!.hasImage('taken'), 'the image stays');
+  });
+
+  test('a load superseded by an @options change adds the image once', async function (assert) {
+    type Loaded = { data: HTMLImageElement };
+    const resolvers: ((value: Loaded) => void)[] = [];
+    let addImage: sinon.SinonSpy | undefined;
+    const setMap = (m: Map) => {
+      sinon.stub(m, 'loadImage').callsFake(
+        () =>
+          new Promise<Loaded>((resolve) => {
+            resolvers.push(resolve);
+          }),
+      );
+      addImage = sinon.stub(m, 'addImage');
+    };
+
+    class Options {
+      @tracked options = { sdf: false };
+    }
+    const state = new Options();
+    const onLoad = sinon.spy();
+    const onError = sinon.spy();
+
+    const rendered = render(
+      <template>
+        <MapLibreGL
+          @initOptions={{hash style=STYLE}}
+          @mapLoaded={{setMap}}
+          style="height:100px;"
+          as |m|
+        >
+          <m.image
+            @name="swapped"
+            @url="/pin.png"
+            @options={{state.options}}
+            @onLoad={{onLoad}}
+            @onError={{onError}}
+          />
+        </MapLibreGL>
+      </template>,
+    );
+    await waitUntil(() => resolvers.length === 1);
+
+    state.options = { sdf: true };
+    await waitUntil(() => resolvers.length === 2);
+
+    resolvers[0]!({ data: new Image() });
+    resolvers[1]!({ data: new Image() });
+    await rendered;
+    await settled();
+
+    assert.strictEqual(addImage!.callCount, 1, 'added once');
+    assert.deepEqual(addImage!.firstCall.args[2], { sdf: true });
+    assert.true(onLoad.calledOnce, 'onLoad once');
+    assert.true(onError.notCalled, 'no onError');
   });
 
   test('it discards stale loads when url changes mid-flight', async function (assert) {
