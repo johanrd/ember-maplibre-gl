@@ -451,6 +451,36 @@ module('Integration | Component | maplibre-gl', function (hooks) {
       assert.dom('[data-test-loaded]').exists();
     });
 
+    test('an error that does not keep the map from loading does not show the error block', async function (assert) {
+      const rendered = render(
+        <template>
+          <MapLibreGL
+            @initOptions={{hash style=STYLE}}
+            @mapLib={{ManualMapLib}}
+            style="height:200px;"
+          >
+            <:default><span data-test-loaded>loaded</span></:default>
+            <:error><span data-test-error>error</span></:error>
+          </MapLibreGL>
+        </template>,
+      );
+
+      await waitUntil(() => ManualMap.instance, { timeout: 10000 });
+      const map = ManualMap.instance!;
+
+      map.styleLoaded = true;
+      map.fire('error', { error: new Error('Sprite failed') });
+      await rerender();
+      assert
+        .dom('[data-test-error]')
+        .doesNotExist('no error block while the map still loads');
+
+      map.fire('load');
+      await rendered;
+      assert.dom('[data-test-loaded]').exists();
+      assert.dom('[data-test-error]').doesNotExist();
+    });
+
     test('destroying the map before it loads ends the wait', async function (assert) {
       class ShowState {
         @tracked show = true;

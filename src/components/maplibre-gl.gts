@@ -172,11 +172,6 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
           'MapLibre GL error:',
           event.error?.message ?? event.error,
         );
-        this.error =
-          event.error instanceof Error
-            ? event.error
-            : new Error(event.error?.message ?? 'MapLibre GL error');
-
         // A style that fails to fetch or validate never loads, and getStyle()
         // stays undefined until it has. Later errors (a tile, a sprite) don't
         // prevent 'load'. getStyle() throws on a dead map, which counts as
@@ -187,7 +182,14 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
         } catch {
           // Map is in a broken state (e.g. WebGL context lost)
         }
-        if (!this.mapLoaded && !styleLoaded) endWait();
+        if (!this.mapLoaded && !styleLoaded) {
+          // Only this one keeps the map from loading, so only it shows the error block.
+          this.error =
+            event.error instanceof Error
+              ? event.error
+              : new Error(event.error?.message ?? 'MapLibre GL error');
+          endWait();
+        }
         // After load, an error before the new style has loaded is that style failing.
         if (this.mapLoaded && this.map && !isStyleLoaded(this.map)) {
           markStyleFailed(this.map);
