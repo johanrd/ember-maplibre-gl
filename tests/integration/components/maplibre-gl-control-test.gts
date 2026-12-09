@@ -3,7 +3,7 @@ import { setupRenderingTest } from 'ember-qunit';
 import { render, settled } from '@ember/test-helpers';
 import { tracked } from '@glimmer/tracking';
 import { hash } from '@ember/helper';
-import { NavigationControl, ScaleControl } from 'maplibre-gl';
+import { NavigationControl, ScaleControl, type IControl } from 'maplibre-gl';
 import MapLibreGL from 'ember-maplibre-gl/components/maplibre-gl';
 
 const STYLE = { version: 8 as const, sources: {}, layers: [] };
@@ -126,7 +126,7 @@ module('Integration | Component | maplibre-gl-control', function (hooks) {
     const second = new EventedControl();
 
     class ControlState {
-      @tracked control = first;
+      @tracked control: IControl = first;
     }
     const state = new ControlState();
     const onPing = () => assert.step('ping');
@@ -160,10 +160,15 @@ module('Integration | Component | maplibre-gl-control', function (hooks) {
     assert.strictEqual(first.listeners.size, 0, 'and no longer on the old');
 
     // A control without events: the listener goes, and the render does not throw.
-    state.control = new NavigationControl() as unknown as EventedControl;
+    state.control = new NavigationControl();
     await settled();
 
     assert.strictEqual(second.listeners.size, 0, 'listener removed');
     assert.dom('.maplibregl-ctrl-zoom-in').exists('the new control is added');
+
+    state.control = first;
+    await settled();
+    first.fire();
+    assert.verifySteps(['ping'], 'listens again on a control with events');
   });
 });

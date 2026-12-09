@@ -1,5 +1,5 @@
 import { resource, resourceFactory } from 'ember-resources';
-import { assert } from '@ember/debug';
+import { assert, warn } from '@ember/debug';
 
 import type {
   Listener,
@@ -53,10 +53,17 @@ export function mapOn(
     'maplibre-gl-event requires event to be a string',
     typeof event === 'string',
   );
-  assert('maplibre-gl-event requires an eventSource', eventSource != null);
   assert('maplibre-gl-event requires an action', typeof action === 'function');
 
   return resource(({ on }) => {
+    // E.g. `control.on` for a control that has no events.
+    warn(
+      `ember-maplibre-gl: no listener added for "${event}", because there is no event source.`,
+      eventSource != null,
+      { id: 'ember-maplibre-gl.on-without-event-source' },
+    );
+    if (eventSource == null) return;
+
     const boundHandler: Listener = (...args: unknown[]) => {
       action(...args);
     };
@@ -110,10 +117,7 @@ const MapLibreGLOn =
   // see https://discord.com/channels/480462759797063690/483601670685720591/1182683243959570493
   // https://github.com/emberjs/ember.js/issues/20589
   <template>
-    {{! No source: a control without events, yielded by map.control. }}
-    {{#if @eventSource}}
-      {{mapOn @event @action @eventSource @layerId}}
-    {{/if}}
+    {{mapOn @event @action @eventSource @layerId}}
   </template> satisfies TOC<Args>;
 
 export default MapLibreGLOn;
