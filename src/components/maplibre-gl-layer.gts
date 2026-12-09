@@ -37,7 +37,12 @@ export interface MapLibreGLLayerSignature {
     map: MaplibreMap;
     /** Source ID to render data from (pre-bound when used via `source.layer`). */
     sourceId: string;
-    /** Layer specification (type, paint, layout, filter, etc.). The `id` and `source` are optional and auto-filled. */
+    /**
+     * Layer specification (type, paint, layout, filter, etc.). The `id` and `source` are optional and auto-filled.
+     *
+     * The object is the full state: a `paint` or `layout` key, `filter`, `minzoom` or `maxzoom`
+     * that is left out on a later render goes back to its default (`maxzoom` to 24).
+     */
     options: LayerOptions;
     /** Layer ID or position to insert this layer before in the stack. */
     before?: Parameters<MaplibreMap['addLayer']>[1];
@@ -153,44 +158,52 @@ export default class MapLibreGLLayer extends Component<MapLibreGLLayerSignature>
       return;
     }
 
-    if (options.layout && options.layout !== this.prevLayout) {
+    // A key that is gone from the new object goes back to its default: set it to undefined.
+    if (options.layout !== this.prevLayout) {
       const prev = this.prevLayout;
-      for (const k in options.layout) {
-        const key = k as keyof typeof options.layout;
-        const next = options.layout[key];
-        if (next !== prev?.[key]) {
-          this.args.map.setLayoutProperty(this.layerId, key, next);
+      const next = options.layout;
+      for (const k in { ...prev, ...next }) {
+        const key = k as keyof NonNullable<typeof next>;
+        if (next?.[key] !== prev?.[key]) {
+          this.args.map.setLayoutProperty(this.layerId, key, next?.[key]);
         }
       }
-      this.prevLayout = options.layout;
+      this.prevLayout = next;
     }
 
-    if (options.paint && options.paint !== this.prevPaint) {
+    if (options.paint !== this.prevPaint) {
       const prev = this.prevPaint;
-      for (const k in options.paint) {
-        const key = k as keyof typeof options.paint;
-        const next = options.paint[key];
-        if (next !== prev?.[key]) {
-          this.args.map.setPaintProperty(this.layerId, key, next);
+      const next = options.paint;
+      for (const k in { ...prev, ...next }) {
+        const key = k as keyof NonNullable<typeof next>;
+        if (next?.[key] !== prev?.[key]) {
+          this.args.map.setPaintProperty(this.layerId, key, next?.[key]);
         }
       }
-      this.prevPaint = options.paint;
+      this.prevPaint = next;
     }
 
-    if ('minzoom' in options || 'maxzoom' in options) {
-      const minzoom =
-        'minzoom' in options && options.minzoom != null ? options.minzoom : 0;
-      const maxzoom =
-        'maxzoom' in options && options.maxzoom != null ? options.maxzoom : 24;
-      if (minzoom !== this.prevMinzoom || maxzoom !== this.prevMaxzoom) {
-        this.args.map.setLayerZoomRange(this.layerId, minzoom, maxzoom);
-        this.prevMinzoom = minzoom;
-        this.prevMaxzoom = maxzoom;
-      }
+    const minzoom =
+      'minzoom' in options && options.minzoom != null ? options.minzoom : 0;
+    const maxzoom =
+      'maxzoom' in options && options.maxzoom != null ? options.maxzoom : 24;
+    // A layer the style already had keeps its own zoom range until @options sets one.
+    const adopted = this.prevMinzoom === undefined;
+    const given = 'minzoom' in options || 'maxzoom' in options;
+    if (
+      (!adopted || given) &&
+      (minzoom !== this.prevMinzoom || maxzoom !== this.prevMaxzoom)
+    ) {
+      this.args.map.setLayerZoomRange(this.layerId, minzoom, maxzoom);
+      this.prevMinzoom = minzoom;
+      this.prevMaxzoom = maxzoom;
     }
 
-    if ('filter' in options && options.filter !== this.prevFilter) {
-      const filter = options.filter as FilterSpecification | undefined;
+    const filter =
+      'filter' in options
+        ? (options.filter as FilterSpecification | undefined)
+        : undefined;
+    if (filter !== this.prevFilter) {
       this.args.map.setFilter(this.layerId, filter);
       this.prevFilter = filter;
     }

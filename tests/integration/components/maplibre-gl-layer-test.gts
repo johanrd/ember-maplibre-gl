@@ -727,4 +727,132 @@ module('Integration | Component | maplibre-gl-layer', function (hooks) {
 
     assert.dom('[data-test-id]').hasText('yielded-id');
   });
+
+  test('a paint or layout key, filter or zoom range that is dropped goes back to its default', async function (assert) {
+    let map: Map | undefined;
+    const setMap = (m: Map) => {
+      map = m;
+    };
+    const state = new State();
+    state.layerOptions = {
+      type: 'line',
+      paint: { 'line-color': '#ff0000', 'line-width': 5 },
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      filter: ['==', ['get', 'kind'], 'a'],
+      minzoom: 3,
+      maxzoom: 10,
+    };
+
+    await render(
+      <template>
+        <MapLibreGL
+          @initOptions={{hash style=STYLE}}
+          @mapLoaded={{setMap}}
+          style="height:100px;"
+          as |m|
+        >
+          <m.source
+            @sourceId="src"
+            @options={{hash type="geojson" data=GEOJSON}}
+            as |source|
+          >
+            <source.layer @options={{state.layerOptions}} as |layer|>
+              <span data-test-id>{{layer.id}}</span>
+            </source.layer>
+          </m.source>
+        </MapLibreGL>
+      </template>,
+    );
+
+    const id = find('[data-test-id]')!.textContent.trim();
+
+    state.layerOptions = {
+      type: 'line',
+      paint: { 'line-color': '#ff0000' },
+      layout: { 'line-cap': 'round' },
+    };
+    await settled();
+
+    assert.strictEqual(map!.getPaintProperty(id, 'line-color'), '#ff0000');
+    assert.strictEqual(
+      map!.getPaintProperty(id, 'line-width'),
+      undefined,
+      'dropped paint key is unset',
+    );
+    assert.strictEqual(map!.getLayoutProperty(id, 'line-cap'), 'round');
+    assert.strictEqual(
+      map!.getLayoutProperty(id, 'line-join'),
+      undefined,
+      'dropped layout key is unset',
+    );
+    assert.notOk(map!.getFilter(id), 'dropped filter is cleared');
+    assert.strictEqual(map!.getLayer(id)?.minzoom, 0, 'minzoom is reset');
+    assert.strictEqual(map!.getLayer(id)?.maxzoom, 24, 'maxzoom is reset');
+
+    state.layerOptions = { type: 'line' };
+    await settled();
+
+    assert.strictEqual(
+      map!.getPaintProperty(id, 'line-color'),
+      undefined,
+      'dropped paint object unsets its keys',
+    );
+    assert.strictEqual(
+      map!.getLayoutProperty(id, 'line-cap'),
+      undefined,
+      'dropped layout object unsets its keys',
+    );
+  });
+
+  test('a layer that the style already has keeps its zoom range', async function (assert) {
+    let map: Map | undefined;
+    const setMap = (m: Map) => {
+      map = m;
+    };
+    const style = {
+      version: 8 as const,
+      sources: { src: { type: 'geojson' as const, data: GEOJSON } },
+      layers: [
+        {
+          id: 'existing',
+          type: 'circle' as const,
+          source: 'src',
+          minzoom: 8,
+          maxzoom: 12,
+        },
+      ],
+    };
+    const state = new State();
+    state.layerOptions = {
+      id: 'existing',
+      type: 'circle',
+      paint: { 'circle-color': '#ff0000' },
+    };
+
+    await render(
+      <template>
+        <MapLibreGL
+          @initOptions={{hash style=style}}
+          @mapLoaded={{setMap}}
+          style="height:100px;"
+          as |m|
+        >
+          <m.layer @sourceId="src" @options={{state.layerOptions}} />
+        </MapLibreGL>
+      </template>,
+    );
+
+    assert.strictEqual(
+      map!.getPaintProperty('existing', 'circle-color'),
+      '#ff0000',
+      'paint applied to the existing layer',
+    );
+    assert.strictEqual(map!.getLayer('existing')?.minzoom, 8);
+    assert.strictEqual(map!.getLayer('existing')?.maxzoom, 12);
+
+    state.layerOptions = { id: 'existing', type: 'circle', minzoom: 0 };
+    await settled();
+
+    assert.strictEqual(map!.getLayer('existing')?.minzoom, 0, 'set when given');
+  });
 });
