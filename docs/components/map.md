@@ -94,7 +94,10 @@ interface MapLibreGLSignature {
                 component: MapLibreGL;
             }
         ];
-        /** Yielded when the map encounters a fatal error (e.g. WebGL context lost). Receives an `Error` with a `.message` property. */
+        /**
+         * Yielded when the map cannot be created (e.g. no WebGL) or its first style fails to load.
+         * Receives an `Error` with a `.message` property. Other errors are logged to the console.
+         */
         error: [Error];
     };
 }
@@ -170,6 +173,20 @@ The component supports an `error` named block. The yielded value is an `Error` o
   </:error>
 </MapLibreGL>
 ```
+
+The block renders in two cases:
+
+- The map cannot be created, for example when WebGL is not available.
+- The first style, from `@initOptions`, fails to load. A style from a later `map.setStyle()` that fails is only logged.
+
+Other errors, such as a sprite or a tile that fails, are logged to the console and do not render the block. A lost WebGL context does not render it either.
+
+Older maplibre-gl versions have errors after which the map never fires `load`. Neither block renders then:
+
+| maplibre-gl | Error |
+| --- | --- |
+| before 5.7.2 | A vector or raster source whose TileJSON fails |
+| before 6.14.0 | The last tile to load fails with a status other than 404 |
 
 ## Changing the style
 

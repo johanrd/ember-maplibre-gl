@@ -117,7 +117,10 @@ export interface MapLibreGLSignature {
         component: MapLibreGL;
       },
     ];
-    /** Yielded when the map encounters a fatal error (e.g. WebGL context lost). Receives an `Error` with a `.message` property. */
+    /**
+     * Yielded when the map cannot be created (e.g. no WebGL) or its first style fails to load.
+     * Receives an `Error` with a `.message` property. Other errors are logged to the console.
+     */
     error: [Error];
   };
 }
@@ -186,22 +189,25 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
           'MapLibre GL error:',
           event.error?.message ?? event.error,
         );
-        this.error =
-          event.error instanceof Error
-            ? event.error
-            : new Error(event.error?.message ?? 'MapLibre GL error');
-
         // A style that fails to fetch or validate never loads, and getStyle()
         // stays undefined until it has. Later errors (a tile, a sprite) don't
         // prevent 'load'. getStyle() throws on a dead map, which counts as
         // "no style" rather than stalling the wait.
         let styleLoaded = false;
         try {
-          styleLoaded = Boolean(this.map?.getStyle());
+          // getStyle() serialises the style: not needed once the map has loaded.
+          styleLoaded = this.mapLoaded || Boolean(this.map?.getStyle());
         } catch {
           // Map is in a broken state (e.g. WebGL context lost)
         }
-        if (!this.mapLoaded && !styleLoaded) endWait();
+        if (!styleLoaded) {
+          // Only this one keeps the map from loading, so only it shows the error block.
+          this.error =
+            event.error instanceof Error
+              ? event.error
+              : new Error(event.error?.message ?? 'MapLibre GL error');
+          endWait();
+        }
         // After load, an error before the new style has loaded is that style failing.
         if (this.mapLoaded && this.map && !isStyleLoaded(this.map)) {
           markStyleFailed(this.map);
