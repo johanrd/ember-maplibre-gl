@@ -190,6 +190,10 @@ module('Integration | Component | maplibre-gl-image', function (hooks) {
 
     assert.true(onError.calledOnce, 'onError called');
     assert.true(onError.firstCall.args[0] instanceof ImageNameTakenError);
+    assert.strictEqual(
+      (onError.firstCall.args[0] as ImageNameTakenError).imageName,
+      'taken',
+    );
     assert.true(onLoad.notCalled, 'onLoad not called');
     assert.deepEqual(errors, [], 'no map error events');
 

@@ -42,7 +42,7 @@ export interface MapLibreGLImageSignature {
     /** Called when the image has been loaded and added to the map. */
     onLoad?: () => void;
     /**
-     * Called if the image fails to load, or with an {@link ImageNameTakenError} if `@name`
+     * Called if the image fails to load, or with an `ImageNameTakenError` if `@name`
      * is already taken on the map. `@onLoad` is not called then.
      */
     onError?: (err: unknown) => void;
@@ -62,8 +62,11 @@ const imageWaiter = buildWaiter('ember-maplibre-gl:image-load');
  * did not add: one from the style's sprite, from the app, or from another `<map.image>`.
  */
 export class ImageNameTakenError extends Error {
-  constructor(name: string) {
-    super(`An image named "${name}" already exists.`);
+  imageName: string;
+
+  constructor(imageName: string) {
+    super(`An image named "${imageName}" already exists.`);
+    this.imageName = imageName;
   }
 }
 
@@ -214,25 +217,32 @@ export default class MapLibreGLImage extends Component<MapLibreGLImageSignature>
       });
       void loaded
         .then(
-          () => this._onImage(load, name, options, image),
+          () => this._onImage(load, url, name, options, image),
           (event: Event | string) => {
             throw new SvgLoadError('Failed to load svg', event);
           },
         )
-        .catch((error) => this.onError(error))
+        .catch((error) => this._onLoadError(load, error))
         .finally(endWait);
     } else {
       this.args.map
         .loadImage(url)
-        .then(({ data }) => this._onImage(load, name, options, data))
-        .catch((error) => this.onError(error))
+        .then(({ data }) => this._onImage(load, url, name, options, data))
+        .catch((error) => this._onLoadError(load, error))
         .finally(endWait);
     }
   };
 
   /** @internal */
+  _onLoadError = (load: number, error: unknown) => {
+    if (isDestroying(this) || isDestroyed(this) || load !== this._load) return;
+    this.onError(error);
+  };
+
+  /** @internal */
   _onImage = (
     load: number,
+    url: MapLibreGLImageSignature['Args']['url'],
     name: MapLibreGLImageSignature['Args']['name'],
     options?: MapLibreGLImageSignature['Args']['options'],
     image?: Parameters<MaplibreMap['addImage']>[1],
@@ -241,8 +251,14 @@ export default class MapLibreGLImage extends Component<MapLibreGLImageSignature>
       return;
     }
 
-    // A newer load has started since this one did.
-    if (load !== this._load) return;
+    // A newer load has started since this one did, or is about to: the arguments changed.
+    if (
+      load !== this._load ||
+      this.args.url !== url ||
+      this.args.name !== name
+    ) {
+      return;
+    }
 
     const { map } = this.args;
 

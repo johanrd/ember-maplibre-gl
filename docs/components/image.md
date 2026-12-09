@@ -49,7 +49,7 @@ interface MapLibreGLImageSignature {
         /** Called when the image has been loaded and added to the map. */
         onLoad?: () => void;
         /**
-         * Called if the image fails to load, or with an {@link ImageNameTakenError} if `@name`
+         * Called if the image fails to load, or with an `ImageNameTakenError` if `@name`
          * is already taken on the map. `@onLoad` is not called then.
          */
         onError?: (err: unknown) => void;
@@ -71,7 +71,7 @@ interface MapLibreGLImageSignature {
 | `width` | `number` | No | Explicit width for SVG images (ignored for raster formats). |
 | `height` | `number` | No | Explicit height for SVG images (ignored for raster formats). |
 | `onLoad` | `Function` | No | Called when the image has been loaded and added to the map. |
-| `onError` | `Function` | No | Called if the image fails to load, or with an {@link ImageNameTakenError} if `@name` is already taken on the map. `@onLoad` is not called then. |
+| `onError` | `Function` | No | Called if the image fails to load, or with an `ImageNameTakenError` if `@name` is already taken on the map. `@onLoad` is not called then. |
 
 ### ImageOptions
 
