@@ -289,7 +289,8 @@ module('Integration | Component | maplibre-gl', function (hooks) {
 
     state.show = true;
     await settled();
-    assert.notStrictEqual(maps[2], maps[0], 'the third mount gets a new map');
+    assert.strictEqual(maps.length, 3, 'the third mount loads');
+    assert.notStrictEqual(maps[2], maps[0], 'with a new map');
   });
 
   test('a reused map renders the block while its tiles are still loading', async function (assert) {

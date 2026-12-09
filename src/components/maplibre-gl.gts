@@ -160,11 +160,16 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
 
       // From the first load on: a first style that fails is the load waiter's.
       let stopWaitingForStyles = () => {};
+      let poolable = true;
       const onLoad = () => {
         if (this.map) stopWaitingForStyles = waitForStyleChanges(this.map);
         this.mapLoaded = true;
         try {
           this.args.mapLoaded?.(this.map as MaplibreMap);
+        } catch (error) {
+          // The callback may have left the map half set up: don't pool it.
+          poolable = false;
+          throw error;
         } finally {
           endWait();
         }
@@ -241,7 +246,6 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
       const canReuse = reused && '_container' in reused.map;
 
       let loadReused = false;
-      let poolable = true;
       if (reused && canReuse && styleUrl) {
         savedMaps.delete(styleUrl);
         this.map = reused.map;
@@ -388,13 +392,7 @@ export default class MapLibreGL extends Component<MapLibreGLSignature> {
       });
 
       if (loadReused) {
-        try {
-          onLoad();
-        } catch (error) {
-          // @mapLoaded failed on what an earlier mount left on this map: don't pool it again.
-          poolable = false;
-          throw error;
-        }
+        onLoad();
         // Force redraw
         this.map.triggerRepaint();
       }
