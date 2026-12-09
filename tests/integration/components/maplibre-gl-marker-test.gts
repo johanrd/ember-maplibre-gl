@@ -1,6 +1,6 @@
 import { module, test } from 'qunit';
 import { setupRenderingTest } from 'ember-qunit';
-import { render, settled, waitUntil, find } from '@ember/test-helpers';
+import { click, render, settled, waitUntil, find } from '@ember/test-helpers';
 import { tracked } from '@glimmer/tracking';
 import { hash, array } from '@ember/helper';
 import MapLibreGL from 'ember-maplibre-gl/components/maplibre-gl';
@@ -269,5 +269,46 @@ module('Integration | Component | maplibre-gl-marker', function (hooks) {
       container?.querySelector('.maplibregl-marker'),
       'marker DOM element created',
     );
+  });
+
+  test('@defaultPin shows the default pin, and it can carry a popup', async function (assert) {
+    await render(
+      <template>
+        <MapLibreGL
+          @initOptions={{hash style=STYLE}}
+          style="height:200px;"
+          as |map|
+        >
+          <map.marker
+            @lngLat={{array 0 0}}
+            @defaultPin={{true}}
+            @initOptions={{hash className="pin"}}
+            as |marker|
+          >
+            <marker.popup><span data-test-popup>Hello</span></marker.popup>
+          </map.marker>
+          <map.marker
+            @lngLat={{array 20 0}}
+            @initOptions={{hash className="custom"}}
+          >
+            <span data-test-custom>here</span>
+          </map.marker>
+          <map.marker
+            @lngLat={{array 40 0}}
+            @initOptions={{hash className="bare"}}
+          />
+        </MapLibreGL>
+      </template>,
+    );
+
+    assert.dom('.pin svg').exists('default pin drawn');
+    assert.dom('.custom [data-test-custom]').hasText('here');
+    assert.dom('.custom svg').doesNotExist('no pin next to block content');
+    assert.dom('.bare svg').doesNotExist('no pin unless asked for');
+
+    await click('.pin');
+    assert
+      .dom('.maplibregl-popup [data-test-popup]')
+      .hasText('Hello', 'the pin opens its popup');
   });
 });

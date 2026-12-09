@@ -28,6 +28,14 @@ export interface MapLibreGLMarkerSignature {
     lngLat: LngLatLike;
     /** Marker configuration passed once at construction (draggable, color, anchor, etc.). */
     initOptions?: MarkerOptions;
+    /**
+     * Show MapLibre's default pin in place of the block content. `color` and `scale` in
+     * `@initOptions` apply to it. Read once at construction.
+     *
+     * The block still renders, for `marker.popup` and `marker.on`, but anything else in it
+     * is not shown.
+     */
+    defaultPin?: boolean;
     /** Parent component for destroyable association (pre-bound by parent). */
     parent?: MapLibreGL;
   };
@@ -47,12 +55,19 @@ export interface MapLibreGLMarkerSignature {
 /**
  * Places a marker on the map at a given position. The block content becomes the
  * marker's DOM element, so you can render any Ember template inside it.
+ * Without visible block content the marker is an empty element: set
+ * `@defaultPin` to true for MapLibre's default pin.
  *
  * @access `<MapLibreGL>` as `map.marker`
  * @example
  * ```gts
  * <MapLibreGL @initOptions={{this.mapOptions}} as |map|>
- *   <map.marker @lngLat={{array -96.79 32.77}} @initOptions={{hash draggable=true}} as |marker|>
+ *   <map.marker
+ *     @lngLat={{array -96.79 32.77}}
+ *     @defaultPin={{true}}
+ *     @initOptions={{hash draggable=true}}
+ *     as |marker|
+ *   >
  *     <marker.popup>
  *       <p>Hello from Dallas!</p>
  *     </marker.popup>
@@ -96,10 +111,10 @@ export default class MapLibreGLMarker extends Component<MapLibreGLMarkerSignatur
 
   /** @internal */
   get markerOptions(): MarkerOptions {
-    return {
-      ...this.args.initOptions,
-      element: this.domContent,
-    };
+    // MapLibre draws its default pin only when it gets no element.
+    return this.args.defaultPin
+      ? { ...this.args.initOptions, element: undefined }
+      : { ...this.args.initOptions, element: this.domContent };
   }
 
   private _prevLngLat?: LngLatLike;

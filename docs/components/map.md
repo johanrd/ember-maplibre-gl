@@ -25,7 +25,7 @@ import MapLibreGL from 'ember-maplibre-gl/components/maplibre-gl';
   <map.source @options={{this.geojsonSource}} as |source|>
     <source.layer @options={{this.circleLayer}} />
   </map.source>
-  <map.marker @lngLat={{this.markerPosition}} />
+  <map.marker @lngLat={{this.markerPosition}} @defaultPin={{true}} />
   <map.on @event="click" @action={{this.onClick}} />
 </MapLibreGL>
 ```
