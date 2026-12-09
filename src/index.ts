@@ -31,6 +31,7 @@ export { default as MapLibreGLSource } from './components/maplibre-gl-source.gts
 export type {
   MapLibreGLSourceSignature,
   SourceOptions,
+  PendingGeoJSONSourceOptions,
 } from './components/maplibre-gl-source.gts';
 
 export { default as MapLibreGLLayer } from './components/maplibre-gl-layer.gts';

@@ -625,6 +625,10 @@ module('Integration | Component | maplibre-gl-source', function (hooks) {
       loaded,
       'features stay while the data is away, e.g. during a refetch',
     );
+
+    map!.setStyle(STYLE, { diff: false });
+    await settled();
+    assert.strictEqual(data('pending'), loaded, 'and through a style change');
     assert.deepEqual(errors, [], 'no map error events');
   });
 });

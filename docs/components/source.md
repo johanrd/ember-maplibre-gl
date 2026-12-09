@@ -41,8 +41,11 @@ interface MapLibreGLSourceSignature {
         map: Map;
         /** Custom source ID. Auto-generated if omitted. */
         sourceId?: string;
-        /** Source specification matching MapLibre's `addSource` API (type, data, tiles, url, etc.). */
-        options: SourceOptions;
+        /**
+         * Source specification matching MapLibre's `addSource` API (type, data, tiles, url, etc.).
+         * A GeoJSON source may leave out `data` until it is there.
+         */
+        options: SourceOptions | PendingGeoJSONSourceOptions;
         /** Parent component for destroyable association (pre-bound by parent). */
         parent?: MapLibreGL;
     };
@@ -67,19 +70,26 @@ interface MapLibreGLSourceSignature {
 | Arg | Type | Required | Description |
 |-----|------|----------|-------------|
 | `sourceId` | `string` | No | Custom source ID. Auto-generated if omitted. |
-| `options` | [SourceOptions](#sourceoptions) | Yes | Source specification matching MapLibre's `addSource` API (type, data, tiles, url, etc.). |
+| `options` | [SourceOptions](#sourceoptions) \| [PendingGeoJSONSourceOptions](#pendinggeojsonsourceoptions) | Yes | Source specification matching MapLibre's `addSource` API (type, data, tiles, url, etc.). A GeoJSON source may leave out `data` until it is there. |
 
 ### SourceOptions
 
 Source specification passed to `map.addSource()` — defines the data backing a layer.
 Resolves to [SourceSpecification ↗](https://maplibre.org/maplibre-style-spec/sources/) from MapLibre, a union of GeoJSON, vector, raster,
 raster-dem, image, and video source types.
-A GeoJSON source may leave out `data` while it is not there yet (e.g. during a fetch):
-the source is added empty, and gets the data when it arrives.
 
 ```ts
-type SourceOptions = Exclude<AddSourceOptions, GeoJSONSourceSpecification> | (Omit<GeoJSONSourceSpecification, 'data'> & {
-    data?: GeoJSONSourceSpecification['data']
+type SourceOptions = Parameters<Map['addSource']>['1']
+```
+
+### PendingGeoJSONSourceOptions
+
+A GeoJSON source whose `data` may be missing while it is not there yet (e.g. during a fetch).
+The source is added empty and gets the data when it arrives. While `data` is missing later
+on, the source keeps its features: pass an empty FeatureCollection to clear it.
+
+```ts
+type PendingGeoJSONSourceOptions = Omit<GeoJSONSourceSpecification, 'data'> & Partial<Pick<GeoJSONSourceSpecification, 'data'>>
 ```
 
 <!-- /ARGS -->
