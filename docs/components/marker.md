@@ -3,8 +3,8 @@
 <!-- DESCRIPTION -->
 Places a marker on the map at a given position. The block content becomes the
 marker's DOM element, so you can render any Ember template inside it.
-Without visible block content the marker is an empty element: pass
-`@defaultPin={{true}}` for MapLibre's default pin.
+Without visible block content the marker is an empty element: set
+`@defaultPin` to true for MapLibre's default pin.
 <!-- /DESCRIPTION -->
 
 <!-- EXAMPLE -->

@@ -55,8 +55,8 @@ export interface MapLibreGLMarkerSignature {
 /**
  * Places a marker on the map at a given position. The block content becomes the
  * marker's DOM element, so you can render any Ember template inside it.
- * Without visible block content the marker is an empty element: pass
- * `@defaultPin={{true}}` for MapLibre's default pin.
+ * Without visible block content the marker is an empty element: set
+ * `@defaultPin` to true for MapLibre's default pin.
  *
  * @access `<MapLibreGL>` as `map.marker`
  * @example
@@ -113,7 +113,7 @@ export default class MapLibreGLMarker extends Component<MapLibreGLMarkerSignatur
   get markerOptions(): MarkerOptions {
     // MapLibre draws its default pin only when it gets no element.
     return this.args.defaultPin
-      ? { ...this.args.initOptions }
+      ? { ...this.args.initOptions, element: undefined }
       : { ...this.args.initOptions, element: this.domContent };
   }
 

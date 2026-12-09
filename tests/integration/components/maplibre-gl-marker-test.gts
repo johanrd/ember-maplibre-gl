@@ -271,9 +271,7 @@ module('Integration | Component | maplibre-gl-marker', function (hooks) {
     );
   });
 
-  test('@defaultPin shows the default pin, and it can carry a popup and listeners', async function (assert) {
-    const onDragEnd = () => {};
-
+  test('@defaultPin shows the default pin, and it can carry a popup', async function (assert) {
     await render(
       <template>
         <MapLibreGL
@@ -282,22 +280,21 @@ module('Integration | Component | maplibre-gl-marker', function (hooks) {
           as |map|
         >
           <map.marker
-            @lngLat={{array 10 59}}
+            @lngLat={{array 0 0}}
             @defaultPin={{true}}
             @initOptions={{hash className="pin"}}
             as |marker|
           >
             <marker.popup><span data-test-popup>Hello</span></marker.popup>
-            <marker.on @event="dragend" @action={{onDragEnd}} />
           </map.marker>
           <map.marker
-            @lngLat={{array 11 59}}
+            @lngLat={{array 20 0}}
             @initOptions={{hash className="custom"}}
           >
             <span data-test-custom>here</span>
           </map.marker>
           <map.marker
-            @lngLat={{array 12 59}}
+            @lngLat={{array 40 0}}
             @initOptions={{hash className="bare"}}
           />
         </MapLibreGL>

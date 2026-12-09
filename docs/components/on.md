@@ -25,7 +25,12 @@ Declaratively bind event handlers to the map, markers, popups, or specific layer
 ## Marker Events
 
 ```hbs
-<map.marker @lngLat={{this.coords}} as |marker|>
+<map.marker
+  @lngLat={{this.coords}}
+  @defaultPin={{true}}
+  @initOptions={{hash draggable=true}}
+  as |marker|
+>
   <marker.on @event="dragend" @action={{this.onDragEnd}} />
 </map.marker>
 ```
