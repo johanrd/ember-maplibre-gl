@@ -195,9 +195,9 @@ export default class MapLibreGLLayer extends Component<MapLibreGLLayerSignature>
       (minzoom !== this.prevMinzoom || maxzoom !== this.prevMaxzoom)
     ) {
       this.args.map.setLayerZoomRange(this.layerId, minzoom, maxzoom);
+      this.prevMinzoom = minzoom;
+      this.prevMaxzoom = maxzoom;
     }
-    this.prevMinzoom = minzoom;
-    this.prevMaxzoom = maxzoom;
 
     const filter =
       'filter' in options

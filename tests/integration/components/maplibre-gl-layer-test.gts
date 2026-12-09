@@ -850,9 +850,9 @@ module('Integration | Component | maplibre-gl-layer', function (hooks) {
     assert.strictEqual(map!.getLayer('existing')?.minzoom, 8);
     assert.strictEqual(map!.getLayer('existing')?.maxzoom, 12);
 
-    state.layerOptions = { id: 'existing', type: 'circle', minzoom: 3 };
+    state.layerOptions = { id: 'existing', type: 'circle', minzoom: 0 };
     await settled();
 
-    assert.strictEqual(map!.getLayer('existing')?.minzoom, 3, 'set when given');
+    assert.strictEqual(map!.getLayer('existing')?.minzoom, 0, 'set when given');
   });
 });
