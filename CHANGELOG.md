@@ -1,5 +1,16 @@
 # Changelog
 
+## Release (2026-12-10)
+
+* ember-maplibre-gl 0.10.1 (patch)
+
+#### :bug: Bug Fix
+* `ember-maplibre-gl`
+  * [#78](https://github.com/johanrd/ember-maplibre-gl/pull/78) Same-id layer replacement adds the new layer; destroy leaves a style's layer ([@johanrd](https://github.com/johanrd))
+
+#### Committers: 1
+- Johan Røed ([@johanrd](https://github.com/johanrd))
+
 ## Release (2026-12-09)
 
 * ember-maplibre-gl 0.10.0 (minor)

@@ -1,26 +1,18 @@
 {
   "solution": {
     "ember-maplibre-gl": {
-      "impact": "minor",
-      "oldVersion": "0.9.0",
-      "newVersion": "0.10.0",
+      "impact": "patch",
+      "oldVersion": "0.10.0",
+      "newVersion": "0.10.1",
       "tagName": "latest",
       "constraints": [
         {
-          "impact": "minor",
-          "reason": "Appears in changelog section :rocket: Enhancement"
-        },
-        {
           "impact": "patch",
           "reason": "Appears in changelog section :bug: Bug Fix"
-        },
-        {
-          "impact": "patch",
-          "reason": "Appears in changelog section :house: Internal"
         }
       ],
       "pkgJSONPath": "./package.json"
     }
   },
-  "description": "## Release (2026-12-09)\n\n* ember-maplibre-gl 0.10.0 (minor)\n\n#### :rocket: Enhancement\n* `ember-maplibre-gl`\n  * [#71](https://github.com/johanrd/ember-maplibre-gl/pull/71) Support Mapbox GL JS through @mapLib ([@johanrd](https://github.com/johanrd))\n  * [#66](https://github.com/johanrd/ember-maplibre-gl/pull/66) Add @defaultPin to show MapLibre's default pin for a marker ([@johanrd](https://github.com/johanrd))\n\n#### :bug: Bug Fix\n* `ember-maplibre-gl`\n  * [#75](https://github.com/johanrd/ember-maplibre-gl/pull/75) Keep a source that a same-id component took over ([@johanrd](https://github.com/johanrd))\n  * [#63](https://github.com/johanrd/ember-maplibre-gl/pull/63) Remove a source that a sibling map.layer uses; update image source url ([@johanrd](https://github.com/johanrd))\n  * [#65](https://github.com/johanrd/ember-maplibre-gl/pull/65) Add a GeoJSON source empty while its data is missing ([@johanrd](https://github.com/johanrd))\n  * [#67](https://github.com/johanrd/ember-maplibre-gl/pull/67) Make control.on listen to the new control after @control changes ([@johanrd](https://github.com/johanrd))\n  * [#68](https://github.com/johanrd/ember-maplibre-gl/pull/68) Show the error block only when the map's style fails to load ([@johanrd](https://github.com/johanrd))\n  * [#64](https://github.com/johanrd/ember-maplibre-gl/pull/64) Reset a layer's paint, layout, filter and zoom range when dropped from @options ([@johanrd](https://github.com/johanrd))\n  * [#70](https://github.com/johanrd/ember-maplibre-gl/pull/70) Call @mapLoaded on a reused map after its listeners and destructor are registered ([@johanrd](https://github.com/johanrd))\n  * [#69](https://github.com/johanrd/ember-maplibre-gl/pull/69) Don't claim or remove an image whose name is already taken ([@johanrd](https://github.com/johanrd))\n\n#### :house: Internal\n* `ember-maplibre-gl`\n  * [#76](https://github.com/johanrd/ember-maplibre-gl/pull/76) Trim comments that restate the code; document the image name limit after setStyle() ([@johanrd](https://github.com/johanrd))\n  * [#74](https://github.com/johanrd/ember-maplibre-gl/pull/74) Docs: what stays on a reused map, when a map is not kept, and when @mapLoaded runs ([@johanrd](https://github.com/johanrd))\n  * [#72](https://github.com/johanrd/ember-maplibre-gl/pull/72) Docs: say what a reused map takes from @initOptions ([@johanrd](https://github.com/johanrd))\n\n#### Committers: 1\n- Johan Røed ([@johanrd](https://github.com/johanrd))\n"
+  "description": "## Release (2026-12-10)\n\n* ember-maplibre-gl 0.10.1 (patch)\n\n#### :bug: Bug Fix\n* `ember-maplibre-gl`\n  * [#78](https://github.com/johanrd/ember-maplibre-gl/pull/78) Same-id layer replacement adds the new layer; destroy leaves a style's layer ([@johanrd](https://github.com/johanrd))\n\n#### Committers: 1\n- Johan Røed ([@johanrd](https://github.com/johanrd))\n"
 }
