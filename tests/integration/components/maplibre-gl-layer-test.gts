@@ -854,6 +854,20 @@ module('Integration | Component | maplibre-gl-layer', function (hooks) {
     await settled();
 
     assert.strictEqual(map!.getLayer('existing')?.minzoom, 0, 'set when given');
+    assert.strictEqual(
+      map!.getLayer('existing')?.maxzoom,
+      12,
+      'the bound not given is kept',
+    );
+
+    state.layerOptions = { id: 'existing', type: 'circle' };
+    await settled();
+
+    assert.strictEqual(
+      map!.getLayer('existing')?.minzoom,
+      8,
+      "a dropped bound goes back to the style's",
+    );
   });
 
   test('replacing a layer by one with the same id gives the new layer', async function (assert) {

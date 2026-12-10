@@ -212,22 +212,22 @@ export default class MapLibreGLImage extends Component<MapLibreGLImageSignature>
 
       const loaded = new Promise<void>((resolve, reject) => {
         image.onload = () => resolve();
-        image.onerror = reject;
+        image.onerror = (event) =>
+          reject(new SvgLoadError('Failed to load svg', event));
         image.src = url;
       });
       void loaded
         .then(
           () => this._onImage(load, url, name, options, image),
-          (event: Event | string) => {
-            throw new SvgLoadError('Failed to load svg', event);
-          },
+          (error) => this._onLoadError(load, error),
         )
-        .catch((error) => this._onLoadError(load, error))
         .finally(endWait);
     } else {
       this.fetchImage(url)
-        .then((data) => this._onImage(load, url, name, options, data))
-        .catch((error) => this._onLoadError(load, error))
+        .then(
+          (data) => this._onImage(load, url, name, options, data),
+          (error) => this._onLoadError(load, error),
+        )
         .finally(endWait);
     }
   };
@@ -302,7 +302,8 @@ export default class MapLibreGLImage extends Component<MapLibreGLImageSignature>
           `ember-maplibre-gl: image "${name}" is not added, because the map already has an image with that name.`,
         );
       }
-      throw new ImageNameTakenError(name);
+      this.onError(new ImageNameTakenError(name));
+      return;
     }
 
     map.addImage(name, image!, options);
