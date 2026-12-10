@@ -15,9 +15,13 @@ import type MapLibreGLSource from './maplibre-gl-source.gts';
 import type MapLibreGL from './maplibre-gl.gts';
 import type Owner from '@ember/owner';
 import {
+  bumpStyleRevision,
   consumeStyleRevision,
   isStyleLoaded,
 } from '../-private/style-revision.ts';
+
+// The component that added each layer, per map and id.
+const owners = new WeakMap<MaplibreMap, Record<string, MapLibreGLLayer>>();
 
 /**
  * Layer options with optional `id` and `source` (auto-filled by the component).
@@ -42,6 +46,9 @@ export interface MapLibreGLLayerSignature {
      *
      * The object is the full state: a `paint` or `layout` key, `filter`, `minzoom` or `maxzoom`
      * that is left out on a later render goes back to its default (`maxzoom` to 24).
+     *
+     * A component whose `id` is already another component's layer waits until that one is
+     * destroyed, then adds its own. Destroying the component leaves a layer the style already had.
      */
     options: LayerOptions;
     /** Layer ID or position to insert this layer before in the stack. */
@@ -96,17 +103,26 @@ export default class MapLibreGLLayer extends Component<MapLibreGLLayerSignature>
 
     this.layerId = args.options?.id ?? guidFor(this);
 
+    const added = owners.get(args.map) ?? {};
+    owners.set(args.map, added);
+    this.addedBy = added;
+
     if (args.parent) associateDestroyableChild(args.parent, this);
     registerDestructor(this, () => {
+      if (added[this.layerId] !== this) return;
+      delete added[this.layerId];
       try {
         if (this.args.map.getLayer(this.layerId))
-          this.args.map?.removeLayer(this.layerId);
+          this.args.map.removeLayer(this.layerId);
       } catch {
         // Map may be in a broken state (e.g. WebGL context lost)
       }
+      // A component with the same id may be waiting to add its own layer.
+      bumpStyleRevision(this.args.map);
     });
   }
 
+  private addedBy: Record<string, MapLibreGLLayer>;
   private prevBefore?: MapLibreGLLayerSignature['Args']['before'];
   private prevLayout?: LayerOptions['layout'];
   private prevPaint?: LayerOptions['paint'];
@@ -133,7 +149,12 @@ export default class MapLibreGLLayer extends Component<MapLibreGLLayerSignature>
     consumeStyleRevision(this.args.map);
     if (!isStyleLoaded(this.args.map)) return;
 
+    // Another component's layer, until that component is destroyed.
+    const owner = this.addedBy[this.layerId];
+    if (owner && owner !== this) return;
+
     if (!this.args.map.getLayer(this.layerId)) {
+      this.addedBy[this.layerId] = this;
       const layerOptions = {
         ...options,
         id: this.layerId,
