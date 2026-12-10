@@ -856,6 +856,113 @@ module('Integration | Component | maplibre-gl-layer', function (hooks) {
     assert.strictEqual(map!.getLayer('existing')?.minzoom, 0, 'set when given');
   });
 
+  test('replacing a layer by one with the same id gives the new layer', async function (assert) {
+    let map: Map | undefined;
+    const setMap = (m: Map) => {
+      map = m;
+    };
+    const error = sinon.spy(console, 'error');
+
+    class Swap {
+      @tracked swap = false;
+      @tracked show = true;
+    }
+    const state = new Swap();
+
+    await render(
+      <template>
+        <MapLibreGL
+          @initOptions={{hash style=STYLE}}
+          @mapLoaded={{setMap}}
+          style="height:100px;"
+          as |m|
+        >
+          <m.source
+            @sourceId="src"
+            @options={{hash type="geojson" data=GEOJSON}}
+          />
+          {{#if state.show}}
+            {{#if state.swap}}
+              <m.layer
+                @sourceId="src"
+                @options={{hash
+                  id="same"
+                  type="fill"
+                  paint=(hash fill-color="#ff0000")
+                }}
+              />
+            {{else}}
+              <m.layer
+                @sourceId="src"
+                @options={{hash
+                  id="same"
+                  type="circle"
+                  minzoom=10
+                  paint=(hash circle-color="#00ff00")
+                }}
+              />
+            {{/if}}
+          {{/if}}
+        </MapLibreGL>
+      </template>,
+    );
+
+    state.swap = true;
+    await settled();
+    const layer = map!.getLayer('same');
+    assert.strictEqual(layer?.type, 'fill', 'the new component adds its layer');
+    assert.strictEqual(map!.getPaintProperty('same', 'fill-color'), '#ff0000');
+    assert.notOk(layer?.minzoom, 'without the old zoom range');
+    assert.false(error.called, 'nothing is logged');
+
+    state.show = false;
+    await settled();
+    assert.notOk(map!.getLayer('same'), 'and removes it when it goes');
+  });
+
+  test('destroy leaves a layer the style already had', async function (assert) {
+    let map: Map | undefined;
+    const setMap = (m: Map) => {
+      map = m;
+    };
+    const style = {
+      version: 8 as const,
+      sources: { src: { type: 'geojson' as const, data: GEOJSON } },
+      layers: [{ id: 'existing', type: 'circle' as const, source: 'src' }],
+    };
+    const state = new State();
+
+    await render(
+      <template>
+        <MapLibreGL
+          @initOptions={{hash style=style}}
+          @mapLoaded={{setMap}}
+          style="height:100px;"
+          as |m|
+        >
+          {{#if state.show}}
+            <m.layer
+              @sourceId="src"
+              @options={{hash
+                id="existing"
+                type="circle"
+                paint=(hash circle-color="#ff0000")
+              }}
+            />
+          {{/if}}
+        </MapLibreGL>
+      </template>,
+    );
+
+    assert.strictEqual(
+      map!.getPaintProperty('existing', 'circle-color'),
+      '#ff0000',
+    );
+    state.show = false;
+    await settled();
+    assert.ok(map!.getLayer('existing'), 'the style layer stays');
+  });
+
   test('@before moves a layer only when it changes', async function (assert) {
     let map: Map | undefined;
     const setMap = (m: Map) => {
