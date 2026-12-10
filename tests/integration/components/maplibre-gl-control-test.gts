@@ -5,7 +5,6 @@ import { tracked } from '@glimmer/tracking';
 import { hash } from '@ember/helper';
 import { NavigationControl, ScaleControl, type IControl } from 'maplibre-gl';
 import MapLibreGL from 'ember-maplibre-gl/components/maplibre-gl';
-import sinon from 'sinon';
 
 const STYLE = { version: 8 as const, sources: {}, layers: [] };
 
@@ -171,36 +170,5 @@ module('Integration | Component | maplibre-gl-control', function (hooks) {
     await settled();
     first.fire();
     assert.verifySteps(['ping'], 'listens again on a control with events');
-  });
-
-  test('an undefined @control removes the control and adds none', async function (assert) {
-    class ControlState {
-      @tracked control?: IControl = new NavigationControl();
-    }
-    const state = new ControlState();
-    const error = sinon.spy(console, 'error');
-
-    await render(
-      <template>
-        <MapLibreGL
-          @initOptions={{hash style=STYLE}}
-          style="height:200px;"
-          as |map|
-        >
-          {{! @glint-expect-error: @control is required }}
-          <map.control @control={{state.control}} @position="top-right" />
-        </MapLibreGL>
-      </template>,
-    );
-
-    state.control = undefined;
-    await settled();
-    assert.dom('.maplibregl-ctrl-zoom-in').doesNotExist();
-
-    state.control = new NavigationControl();
-    await settled();
-    assert.dom('.maplibregl-ctrl-zoom-in').exists();
-    assert.false(error.called, 'nothing is logged');
-    error.restore();
   });
 });

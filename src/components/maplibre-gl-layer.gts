@@ -19,9 +19,6 @@ import {
   isStyleLoaded,
 } from '../-private/style-revision.ts';
 
-// Layer components rendered per map and id: more than one while one replaces another.
-const rendered = new WeakMap<MaplibreMap, Record<string, number>>();
-
 /**
  * Layer options with optional `id` and `source` (auto-filled by the component).
  *
@@ -101,15 +98,8 @@ export default class MapLibreGLLayer extends Component<MapLibreGLLayerSignature>
 
     this.layerId = args.options?.id ?? guidFor(this);
 
-    const counts = rendered.get(args.map) ?? {};
-    rendered.set(args.map, counts);
-    counts[this.layerId] = (counts[this.layerId] ?? 0) + 1;
-
     if (args.parent) associateDestroyableChild(args.parent, this);
     registerDestructor(this, () => {
-      counts[this.layerId]!--;
-      // Another component with this id has taken the layer over.
-      if (counts[this.layerId]! > 0) return;
       try {
         if (this.args.map.getLayer(this.layerId))
           this.args.map?.removeLayer(this.layerId);
